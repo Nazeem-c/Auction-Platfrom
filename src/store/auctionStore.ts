@@ -1,0 +1,240 @@
+import { create } from "zustand";
+import { Player, Team, AuctionState, BidEntry } from "@/types/auction";
+import { mockPlayers, mockTeams } from "@/data/mockData";
+
+// Fisher-Yates shuffle
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+interface AuctionStore {
+  players: Player[];
+  teams: Team[];
+  auction: AuctionState;
+  // Player actions
+  addPlayer: (p: Omit<Player, "id" | "status" | "soldPrice" | "soldTo">) => void;
+  removePlayer: (id: string) => void;
+  // Team actions
+  addTeam: (t: Omit<Team, "id" | "players" | "bidHistory" | "remainingPurse">) => void;
+  // Auction actions
+  startAuction: () => void;
+  nextPlayer: () => void;
+  prevPlayer: () => void;
+  randomPlayer: () => void;
+  placeBid: (teamId: string, amount: number) => void;
+  sellPlayer: () => void;
+  markUnsold: () => void;
+  setTimer: (t: number) => void;
+  resetAuction: () => void;
+}
+
+export const useAuctionStore = create<AuctionStore>((set, get) => ({
+  players: mockPlayers,
+  teams: mockTeams,
+  auction: {
+    currentPlayerId: null,
+    status: "idle",
+    timer: 30,
+    currentBid: 0,
+    currentBidderId: null,
+    bidHistory: [],
+    shuffledOrder: [],
+    currentIndex: -1,
+  },
+
+  addPlayer: (p) =>
+    set((s) => ({
+      players: [...s.players, { ...p, id: `p${Date.now()}`, status: "unsold", soldPrice: null, soldTo: null }],
+    })),
+
+  removePlayer: (id) =>
+    set((s) => ({ players: s.players.filter((p) => p.id !== id) })),
+
+  addTeam: (t) =>
+    set((s) => ({
+      teams: [...s.teams, { ...t, id: `t${Date.now()}`, players: [], bidHistory: [], remainingPurse: t.purse }],
+    })),
+
+  startAuction: () => {
+    const { players } = get();
+    const unsold = players.filter((p) => p.status === "unsold").map((p) => p.id);
+    const shuffled = shuffle(unsold);
+    if (shuffled.length === 0) return;
+    const firstId = shuffled[0];
+    const player = players.find((p) => p.id === firstId);
+    set((s) => ({
+      players: s.players.map((p) => (p.id === firstId ? { ...p, status: "active" } : p)),
+      auction: {
+        ...s.auction,
+        status: "active",
+        shuffledOrder: shuffled,
+        currentIndex: 0,
+        currentPlayerId: firstId,
+        currentBid: player?.basePrice || 0,
+        currentBidderId: null,
+        bidHistory: [],
+        timer: 30,
+      },
+    }));
+  },
+
+  nextPlayer: () => {
+    const { auction, players } = get();
+    const nextIdx = auction.currentIndex + 1;
+    // Find next unsold
+    let idx = nextIdx;
+    while (idx < auction.shuffledOrder.length) {
+      const pid = auction.shuffledOrder[idx];
+      const p = players.find((pl) => pl.id === pid);
+      if (p && p.status === "unsold") break;
+      idx++;
+    }
+    if (idx >= auction.shuffledOrder.length) {
+      set((s) => ({ auction: { ...s.auction, status: "completed", currentPlayerId: null } }));
+      return;
+    }
+    const nextId = auction.shuffledOrder[idx];
+    const player = players.find((p) => p.id === nextId);
+    set((s) => ({
+      players: s.players.map((p) =>
+        p.id === nextId ? { ...p, status: "active" } : p.status === "active" ? { ...p, status: "unsold" } : p
+      ),
+      auction: {
+        ...s.auction,
+        currentIndex: idx,
+        currentPlayerId: nextId,
+        currentBid: player?.basePrice || 0,
+        currentBidderId: null,
+        bidHistory: [],
+        timer: 30,
+      },
+    }));
+  },
+
+  prevPlayer: () => {
+    const { auction, players } = get();
+    if (auction.currentIndex <= 0) return;
+    const prevIdx = auction.currentIndex - 1;
+    const prevId = auction.shuffledOrder[prevIdx];
+    const player = players.find((p) => p.id === prevId);
+    if (!player || player.status === "sold") return;
+    set((s) => ({
+      players: s.players.map((p) =>
+        p.id === prevId ? { ...p, status: "active" } : p.status === "active" ? { ...p, status: "unsold" } : p
+      ),
+      auction: {
+        ...s.auction,
+        currentIndex: prevIdx,
+        currentPlayerId: prevId,
+        currentBid: player?.basePrice || 0,
+        currentBidderId: null,
+        bidHistory: [],
+        timer: 30,
+      },
+    }));
+  },
+
+  randomPlayer: () => {
+    const { players } = get();
+    const unsold = players.filter((p) => p.status === "unsold");
+    if (unsold.length === 0) return;
+    const rand = unsold[Math.floor(Math.random() * unsold.length)];
+    set((s) => ({
+      players: s.players.map((p) =>
+        p.id === rand.id ? { ...p, status: "active" } : p.status === "active" ? { ...p, status: "unsold" } : p
+      ),
+      auction: {
+        ...s.auction,
+        currentPlayerId: rand.id,
+        currentBid: rand.basePrice,
+        currentBidderId: null,
+        bidHistory: [],
+        timer: 30,
+      },
+    }));
+  },
+
+  placeBid: (teamId, amount) => {
+    const { auction, teams, players } = get();
+    const team = teams.find((t) => t.id === teamId);
+    const player = players.find((p) => p.id === auction.currentPlayerId);
+    if (!team || !player) return;
+    if (amount <= auction.currentBid) return;
+    if (amount > team.remainingPurse) return;
+    const entry: BidEntry = {
+      playerId: player.id,
+      playerName: player.name,
+      amount,
+      teamId,
+      teamName: team.name,
+      timestamp: Date.now(),
+    };
+    set((s) => ({
+      auction: {
+        ...s.auction,
+        currentBid: amount,
+        currentBidderId: teamId,
+        bidHistory: [...s.auction.bidHistory, entry],
+        timer: 15, // reset timer on bid
+      },
+    }));
+  },
+
+  sellPlayer: () => {
+    const { auction } = get();
+    if (!auction.currentPlayerId || !auction.currentBidderId) return;
+    set((s) => {
+      const team = s.teams.find((t) => t.id === auction.currentBidderId);
+      return {
+        players: s.players.map((p) =>
+          p.id === auction.currentPlayerId
+            ? { ...p, status: "sold" as const, soldPrice: auction.currentBid, soldTo: auction.currentBidderId }
+            : p
+        ),
+        teams: s.teams.map((t) =>
+          t.id === auction.currentBidderId
+            ? {
+                ...t,
+                remainingPurse: t.remainingPurse - auction.currentBid,
+                players: [...t.players, auction.currentPlayerId!],
+                bidHistory: [...t.bidHistory, ...auction.bidHistory.filter((b) => b.teamId === t.id)],
+              }
+            : t
+        ),
+      };
+    });
+  },
+
+  markUnsold: () => {
+    const { auction } = get();
+    if (!auction.currentPlayerId) return;
+    set((s) => ({
+      players: s.players.map((p) =>
+        p.id === auction.currentPlayerId ? { ...p, status: "unsold" as const } : p
+      ),
+    }));
+  },
+
+  setTimer: (t) => set((s) => ({ auction: { ...s.auction, timer: t } })),
+
+  resetAuction: () =>
+    set((s) => ({
+      players: s.players.map((p) => ({ ...p, status: "unsold" as const, soldPrice: null, soldTo: null })),
+      teams: s.teams.map((t) => ({ ...t, remainingPurse: t.purse, players: [], bidHistory: [] })),
+      auction: {
+        currentPlayerId: null,
+        status: "idle",
+        timer: 30,
+        currentBid: 0,
+        currentBidderId: null,
+        bidHistory: [],
+        shuffledOrder: [],
+        currentIndex: -1,
+      },
+    })),
+}));

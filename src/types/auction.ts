@@ -1,0 +1,48 @@
+export interface Player {
+  id: string;
+  name: string;
+  age: number;
+  basePrice: number;
+  soldPrice: number | null;
+  soldTo: string | null;
+  status: "unsold" | "sold" | "active";
+  category: string;
+  role: string;
+  country: string;
+  image: string;
+  stats: Record<string, number>;
+  videoLink?: string;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  logo: string;
+  purse: number;
+  remainingPurse: number;
+  players: string[];
+  bidHistory: BidEntry[];
+  color: string;
+}
+
+export interface BidEntry {
+  playerId: string;
+  playerName: string;
+  amount: number;
+  teamId: string;
+  teamName: string;
+  timestamp: number;
+}
+
+export interface AuctionState {
+  currentPlayerId: string | null;
+  status: "idle" | "active" | "paused" | "completed";
+  timer: number;
+  currentBid: number;
+  currentBidderId: string | null;
+  bidHistory: BidEntry[];
+  shuffledOrder: string[];
+  currentIndex: number;
+}
+
+export type UserRole = "admin" | "auctioneer" | "manager" | "viewer";
