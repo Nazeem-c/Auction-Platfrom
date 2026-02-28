@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export default function AuctionPage() {
-  const { players, teams, auction, startAuction, nextPlayer, prevPlayer, randomPlayer, sellPlayer, markUnsold, setTimer, undoLastBid } = useAuctionStore();
+  const { players, teams, auction, lastSale, startAuction, nextPlayer, prevPlayer, randomPlayer, sellPlayer, markUnsold, setTimer, undoLastSale } = useAuctionStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showSellDialog, setShowSellDialog] = useState(false);
 
@@ -113,9 +113,9 @@ export default function AuctionPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {auction.bidHistory.length > 0 && (
-            <Button variant="outline" size="sm" className="gap-2" onClick={undoLastBid}>
-              <Undo2 size={16} /> Undo Bid
+          {lastSale && (
+            <Button variant="outline" size="sm" className="gap-2 border-destructive/50 text-destructive hover:bg-destructive/10" onClick={undoLastSale}>
+              <Undo2 size={16} /> Undo Sale
             </Button>
           )}
           {currentPlayer && auction.currentBidderId && (
