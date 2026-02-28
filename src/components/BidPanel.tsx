@@ -1,9 +1,15 @@
 import { useAuctionStore } from "@/store/auctionStore";
 import { motion } from "framer-motion";
+import { playBidSound } from "@/lib/sounds";
 
 export default function BidPanel() {
   const { teams, auction, placeBid } = useAuctionStore();
   const increment = 10;
+
+  const handleBid = (teamId: string, amount: number) => {
+    placeBid(teamId, amount);
+    playBidSound();
+  };
 
   if (!auction.currentPlayerId) return null;
 
@@ -23,7 +29,7 @@ export default function BidPanel() {
               key={t.id}
               whileHover={canAfford ? { scale: 1.02 } : {}}
               whileTap={canAfford ? { scale: 0.98 } : {}}
-              onClick={() => canAfford && placeBid(t.id, auction.currentBid + increment)}
+              onClick={() => canAfford && handleBid(t.id, auction.currentBid + increment)}
               disabled={!canAfford}
               className={`w-full flex items-center gap-3 p-4 rounded-xl border transition-all text-left ${
                 isHighest

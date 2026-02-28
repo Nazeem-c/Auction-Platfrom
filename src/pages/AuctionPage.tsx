@@ -2,7 +2,8 @@ import { useAuctionStore } from "@/store/auctionStore";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Timer, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { playTimerWarning, playSoldSound, playUnsoldSound } from "@/lib/sounds";
 import PlayerSlide from "@/components/PlayerSlide";
 import BidPanel from "@/components/BidPanel";
 import {
@@ -24,7 +25,8 @@ export default function AuctionPage() {
   const currentPlayer = players.find((p) => p.id === auction.currentPlayerId);
   const currentBidder = teams.find((t) => t.id === auction.currentBidderId);
 
-  // Timer countdown
+  // Timer countdown + warning sound
+  const prevTimerRef = useRef(auction.timer);
   useEffect(() => {
     if (auction.status !== "active" || !auction.currentPlayerId) return;
     if (auction.timer <= 0) return;
@@ -33,6 +35,13 @@ export default function AuctionPage() {
     }, 1000);
     return () => clearInterval(interval);
   }, [auction.status, auction.timer, auction.currentPlayerId, setTimer]);
+
+  useEffect(() => {
+    if (auction.status === "active" && auction.timer <= 5 && auction.timer > 0 && auction.timer < prevTimerRef.current) {
+      playTimerWarning();
+    }
+    prevTimerRef.current = auction.timer;
+  }, [auction.timer, auction.status]);
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -52,11 +61,13 @@ export default function AuctionPage() {
 
   const confirmSell = () => {
     setShowSellDialog(false);
+    playSoldSound();
     sellPlayer();
     setTimeout(() => nextPlayer(), 1500);
   };
 
   const handleUnsold = () => {
+    playUnsoldSound();
     markUnsold();
     setTimeout(() => nextPlayer(), 500);
   };
