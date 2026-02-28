@@ -5,10 +5,21 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState, useCallback } from "react";
 import PlayerSlide from "@/components/PlayerSlide";
 import BidPanel from "@/components/BidPanel";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function AuctionPage() {
   const { players, teams, auction, startAuction, nextPlayer, prevPlayer, randomPlayer, sellPlayer, markUnsold, setTimer, undoLastBid } = useAuctionStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showSellDialog, setShowSellDialog] = useState(false);
 
   const currentPlayer = players.find((p) => p.id === auction.currentPlayerId);
   const currentBidder = teams.find((t) => t.id === auction.currentBidderId);
@@ -39,7 +50,8 @@ export default function AuctionPage() {
     return () => document.removeEventListener("fullscreenchange", handler);
   }, []);
 
-  const handleSell = () => {
+  const confirmSell = () => {
+    setShowSellDialog(false);
     sellPlayer();
     setTimeout(() => nextPlayer(), 1500);
   };
@@ -107,7 +119,7 @@ export default function AuctionPage() {
             </Button>
           )}
           {currentPlayer && auction.currentBidderId && (
-            <Button size="sm" className="gap-2 glow-gold" onClick={handleSell}>
+            <Button size="sm" className="gap-2 glow-gold" onClick={() => setShowSellDialog(true)}>
               <Gavel size={16} /> Sell
             </Button>
           )}
@@ -139,6 +151,63 @@ export default function AuctionPage() {
         </div>
         <BidPanel />
       </div>
+
+      {/* Sell Confirmation Dialog */}
+      <AlertDialog open={showSellDialog} onOpenChange={setShowSellDialog}>
+        <AlertDialogContent className="max-w-md text-center">
+          <AlertDialogHeader className="flex flex-col items-center gap-2">
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1, rotate: [0, -10, 10, -10, 0] }}
+              transition={{ duration: 0.5 }}
+              className="text-6xl"
+            >
+              🎉
+            </motion.div>
+            <AlertDialogTitle className="text-2xl font-display">
+              Confirm Sale
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 text-center">
+                <p className="text-muted-foreground">
+                  Sell <span className="font-bold text-foreground">{currentPlayer?.name}</span> to
+                </p>
+                {currentBidder && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex items-center justify-center gap-3 bg-primary/10 border border-primary/30 rounded-xl px-5 py-3"
+                  >
+                    <span className="text-3xl">{currentBidder.logo}</span>
+                    <span className="text-xl font-display font-bold text-primary">{currentBidder.name}</span>
+                  </motion.div>
+                )}
+                <p className="text-3xl font-display font-bold text-primary">
+                  ₹{auction.currentBid}L
+                </p>
+                <div className="flex justify-center gap-1 text-2xl">
+                  {["🎊", "🥳", "🎉", "🏆", "🎊"].map((e, i) => (
+                    <motion.span
+                      key={i}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.1 * i }}
+                    >
+                      {e}
+                    </motion.span>
+                  ))}
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row justify-center gap-3 sm:justify-center">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmSell} className="glow-gold gap-2">
+              <Gavel size={16} /> Confirm Sale
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
