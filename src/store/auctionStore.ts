@@ -29,6 +29,7 @@ interface AuctionStore {
   placeBid: (teamId: string, amount: number) => void;
   sellPlayer: () => void;
   markUnsold: () => void;
+  undoLastBid: () => void;
   setTimer: (t: number) => void;
   resetAuction: () => void;
 }
@@ -217,6 +218,22 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       players: s.players.map((p) =>
         p.id === auction.currentPlayerId ? { ...p, status: "unsold" as const } : p
       ),
+    }));
+  },
+
+  undoLastBid: () => {
+    const { auction } = get();
+    if (auction.bidHistory.length === 0) return;
+    const newHistory = auction.bidHistory.slice(0, -1);
+    const prevBid = newHistory.length > 0 ? newHistory[newHistory.length - 1] : null;
+    const player = get().players.find((p) => p.id === auction.currentPlayerId);
+    set((s) => ({
+      auction: {
+        ...s.auction,
+        currentBid: prevBid ? prevBid.amount : player?.basePrice || 0,
+        currentBidderId: prevBid ? prevBid.teamId : null,
+        bidHistory: newHistory,
+      },
     }));
   },
 
