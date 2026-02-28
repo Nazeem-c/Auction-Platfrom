@@ -1,13 +1,13 @@
 import { useAuctionStore } from "@/store/auctionStore";
 import { motion, AnimatePresence } from "framer-motion";
-import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Timer } from "lucide-react";
+import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Timer, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, useCallback } from "react";
 import PlayerSlide from "@/components/PlayerSlide";
 import BidPanel from "@/components/BidPanel";
 
 export default function AuctionPage() {
-  const { players, teams, auction, startAuction, nextPlayer, prevPlayer, randomPlayer, sellPlayer, markUnsold, setTimer } = useAuctionStore();
+  const { players, teams, auction, startAuction, nextPlayer, prevPlayer, randomPlayer, sellPlayer, markUnsold, setTimer, undoLastBid } = useAuctionStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const currentPlayer = players.find((p) => p.id === auction.currentPlayerId);
@@ -101,6 +101,11 @@ export default function AuctionPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {auction.bidHistory.length > 0 && (
+            <Button variant="outline" size="sm" className="gap-2" onClick={undoLastBid}>
+              <Undo2 size={16} /> Undo Bid
+            </Button>
+          )}
           {currentPlayer && auction.currentBidderId && (
             <Button size="sm" className="gap-2 glow-gold" onClick={handleSell}>
               <Gavel size={16} /> Sell
