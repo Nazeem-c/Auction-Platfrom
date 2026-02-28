@@ -12,10 +12,18 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
+interface SaleRecord {
+  playerId: string;
+  teamId: string;
+  amount: number;
+  bidHistory: BidEntry[];
+}
+
 interface AuctionStore {
   players: Player[];
   teams: Team[];
   auction: AuctionState;
+  lastSale: SaleRecord | null;
   // Player actions
   addPlayer: (p: Omit<Player, "id" | "status" | "soldPrice" | "soldTo">) => void;
   removePlayer: (id: string) => void;
@@ -29,7 +37,7 @@ interface AuctionStore {
   placeBid: (teamId: string, amount: number) => void;
   sellPlayer: () => void;
   markUnsold: () => void;
-  undoLastBid: () => void;
+  undoLastSale: () => void;
   setTimer: (t: number) => void;
   resetAuction: () => void;
 }
@@ -37,6 +45,7 @@ interface AuctionStore {
 export const useAuctionStore = create<AuctionStore>((set, get) => ({
   players: mockPlayers,
   teams: mockTeams,
+  lastSale: null,
   auction: {
     currentPlayerId: null,
     status: "idle",
@@ -189,26 +198,31 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   sellPlayer: () => {
     const { auction } = get();
     if (!auction.currentPlayerId || !auction.currentBidderId) return;
-    set((s) => {
-      const team = s.teams.find((t) => t.id === auction.currentBidderId);
-      return {
-        players: s.players.map((p) =>
-          p.id === auction.currentPlayerId
-            ? { ...p, status: "sold" as const, soldPrice: auction.currentBid, soldTo: auction.currentBidderId }
-            : p
-        ),
-        teams: s.teams.map((t) =>
-          t.id === auction.currentBidderId
-            ? {
-                ...t,
-                remainingPurse: t.remainingPurse - auction.currentBid,
-                players: [...t.players, auction.currentPlayerId!],
-                bidHistory: [...t.bidHistory, ...auction.bidHistory.filter((b) => b.teamId === t.id)],
-              }
-            : t
-        ),
-      };
-    });
+    // Save sale record for undo
+    const saleRecord: SaleRecord = {
+      playerId: auction.currentPlayerId,
+      teamId: auction.currentBidderId,
+      amount: auction.currentBid,
+      bidHistory: [...auction.bidHistory],
+    };
+    set((s) => ({
+      lastSale: saleRecord,
+      players: s.players.map((p) =>
+        p.id === auction.currentPlayerId
+          ? { ...p, status: "sold" as const, soldPrice: auction.currentBid, soldTo: auction.currentBidderId }
+          : p
+      ),
+      teams: s.teams.map((t) =>
+        t.id === auction.currentBidderId
+          ? {
+              ...t,
+              remainingPurse: t.remainingPurse - auction.currentBid,
+              players: [...t.players, auction.currentPlayerId!],
+              bidHistory: [...t.bidHistory, ...auction.bidHistory.filter((b) => b.teamId === t.id)],
+            }
+          : t
+      ),
+    }));
   },
 
   markUnsold: () => {
@@ -221,18 +235,35 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     }));
   },
 
-  undoLastBid: () => {
-    const { auction } = get();
-    if (auction.bidHistory.length === 0) return;
-    const newHistory = auction.bidHistory.slice(0, -1);
-    const prevBid = newHistory.length > 0 ? newHistory[newHistory.length - 1] : null;
-    const player = get().players.find((p) => p.id === auction.currentPlayerId);
+  undoLastSale: () => {
+    const { lastSale } = get();
+    if (!lastSale) return;
+    const player = get().players.find((p) => p.id === lastSale.playerId);
+    if (!player || player.status !== "sold") return;
     set((s) => ({
+      lastSale: null,
+      players: s.players.map((p) =>
+        p.id === lastSale.playerId
+          ? { ...p, status: "active" as const, soldPrice: null, soldTo: null }
+          : p.status === "active" ? { ...p, status: "unsold" as const } : p
+      ),
+      teams: s.teams.map((t) =>
+        t.id === lastSale.teamId
+          ? {
+              ...t,
+              remainingPurse: t.remainingPurse + lastSale.amount,
+              players: t.players.filter((pid) => pid !== lastSale.playerId),
+            }
+          : t
+      ),
       auction: {
         ...s.auction,
-        currentBid: prevBid ? prevBid.amount : player?.basePrice || 0,
-        currentBidderId: prevBid ? prevBid.teamId : null,
-        bidHistory: newHistory,
+        status: "active" as const,
+        currentPlayerId: lastSale.playerId,
+        currentBid: lastSale.amount,
+        currentBidderId: lastSale.teamId,
+        bidHistory: lastSale.bidHistory,
+        timer: 30,
       },
     }));
   },
