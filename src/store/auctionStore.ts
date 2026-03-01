@@ -23,7 +23,7 @@ interface AuctionStore {
   players: Player[];
   teams: Team[];
   auction: AuctionState;
-  lastSale: SaleRecord | null;
+  saleHistory: SaleRecord[];
   // Player actions
   addPlayer: (p: Omit<Player, "id" | "status" | "soldPrice" | "soldTo">) => void;
   removePlayer: (id: string) => void;
@@ -38,18 +38,16 @@ interface AuctionStore {
   sellPlayer: () => void;
   markUnsold: () => void;
   undoLastSale: () => void;
-  setTimer: (t: number) => void;
   resetAuction: () => void;
 }
 
 export const useAuctionStore = create<AuctionStore>((set, get) => ({
   players: mockPlayers,
   teams: mockTeams,
-  lastSale: null,
+  saleHistory: [],
   auction: {
     currentPlayerId: null,
     status: "idle",
-    timer: 30,
     currentBid: 0,
     currentBidderId: null,
     bidHistory: [],
@@ -88,7 +86,6 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         currentBid: player?.basePrice || 0,
         currentBidderId: null,
         bidHistory: [],
-        timer: 30,
       },
     }));
   },
@@ -96,7 +93,6 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   nextPlayer: () => {
     const { auction, players } = get();
     const nextIdx = auction.currentIndex + 1;
-    // Find next unsold
     let idx = nextIdx;
     while (idx < auction.shuffledOrder.length) {
       const pid = auction.shuffledOrder[idx];
@@ -121,7 +117,6 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         currentBid: player?.basePrice || 0,
         currentBidderId: null,
         bidHistory: [],
-        timer: 30,
       },
     }));
   },
@@ -144,7 +139,6 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         currentBid: player?.basePrice || 0,
         currentBidderId: null,
         bidHistory: [],
-        timer: 30,
       },
     }));
   },
@@ -164,7 +158,6 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         currentBid: rand.basePrice,
         currentBidderId: null,
         bidHistory: [],
-        timer: 30,
       },
     }));
   },
@@ -190,7 +183,6 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         currentBid: amount,
         currentBidderId: teamId,
         bidHistory: [...s.auction.bidHistory, entry],
-        timer: 15, // reset timer on bid
       },
     }));
   },
@@ -198,7 +190,6 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   sellPlayer: () => {
     const { auction } = get();
     if (!auction.currentPlayerId || !auction.currentBidderId) return;
-    // Save sale record for undo
     const saleRecord: SaleRecord = {
       playerId: auction.currentPlayerId,
       teamId: auction.currentBidderId,
@@ -206,7 +197,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       bidHistory: [...auction.bidHistory],
     };
     set((s) => ({
-      lastSale: saleRecord,
+      saleHistory: [...s.saleHistory, saleRecord],
       players: s.players.map((p) =>
         p.id === auction.currentPlayerId
           ? { ...p, status: "sold" as const, soldPrice: auction.currentBid, soldTo: auction.currentBidderId }
@@ -236,12 +227,13 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   },
 
   undoLastSale: () => {
-    const { lastSale } = get();
-    if (!lastSale) return;
+    const { saleHistory } = get();
+    if (saleHistory.length === 0) return;
+    const lastSale = saleHistory[saleHistory.length - 1];
     const player = get().players.find((p) => p.id === lastSale.playerId);
     if (!player || player.status !== "sold") return;
     set((s) => ({
-      lastSale: null,
+      saleHistory: s.saleHistory.slice(0, -1),
       players: s.players.map((p) =>
         p.id === lastSale.playerId
           ? { ...p, status: "active" as const, soldPrice: null, soldTo: null }
@@ -263,21 +255,18 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         currentBid: lastSale.amount,
         currentBidderId: lastSale.teamId,
         bidHistory: lastSale.bidHistory,
-        timer: 30,
       },
     }));
   },
 
-  setTimer: (t) => set((s) => ({ auction: { ...s.auction, timer: t } })),
-
   resetAuction: () =>
     set((s) => ({
+      saleHistory: [],
       players: s.players.map((p) => ({ ...p, status: "unsold" as const, soldPrice: null, soldTo: null })),
       teams: s.teams.map((t) => ({ ...t, remainingPurse: t.purse, players: [], bidHistory: [] })),
       auction: {
         currentPlayerId: null,
         status: "idle",
-        timer: 30,
         currentBid: 0,
         currentBidderId: null,
         bidHistory: [],

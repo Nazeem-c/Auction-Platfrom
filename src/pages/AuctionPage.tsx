@@ -1,9 +1,9 @@
 import { useAuctionStore } from "@/store/auctionStore";
 import { motion, AnimatePresence } from "framer-motion";
-import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Timer, Undo2 } from "lucide-react";
+import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState, useCallback, useRef } from "react";
-import { playTimerWarning, playSoldSound, playUnsoldSound } from "@/lib/sounds";
+import { useState, useCallback, useEffect } from "react";
+import { playSoldSound, playUnsoldSound } from "@/lib/sounds";
 import PlayerSlide from "@/components/PlayerSlide";
 import BidPanel from "@/components/BidPanel";
 import {
@@ -18,30 +18,12 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export default function AuctionPage() {
-  const { players, teams, auction, lastSale, startAuction, nextPlayer, prevPlayer, randomPlayer, sellPlayer, markUnsold, setTimer, undoLastSale } = useAuctionStore();
+  const { players, teams, auction, saleHistory, startAuction, nextPlayer, prevPlayer, randomPlayer, sellPlayer, markUnsold, undoLastSale } = useAuctionStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showSellDialog, setShowSellDialog] = useState(false);
 
   const currentPlayer = players.find((p) => p.id === auction.currentPlayerId);
   const currentBidder = teams.find((t) => t.id === auction.currentBidderId);
-
-  // Timer countdown + warning sound
-  const prevTimerRef = useRef(auction.timer);
-  useEffect(() => {
-    if (auction.status !== "active" || !auction.currentPlayerId) return;
-    if (auction.timer <= 0) return;
-    const interval = setInterval(() => {
-      setTimer(auction.timer - 1);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [auction.status, auction.timer, auction.currentPlayerId, setTimer]);
-
-  useEffect(() => {
-    if (auction.status === "active" && auction.timer <= 5 && auction.timer > 0 && auction.timer < prevTimerRef.current) {
-      playTimerWarning();
-    }
-    prevTimerRef.current = auction.timer;
-  }, [auction.timer, auction.status]);
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -112,21 +94,13 @@ export default function AuctionPage() {
           <Button variant="outline" size="sm" onClick={nextPlayer}><SkipForward size={16} /></Button>
           <Button variant="outline" size="sm" onClick={randomPlayer}><Shuffle size={16} /></Button>
         </div>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Timer size={14} />
-            <span className={`font-display text-2xl font-bold ${auction.timer <= 5 ? "text-destructive" : "text-primary"}`}>
-              {auction.timer}s
-            </span>
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {auction.currentIndex + 1} / {auction.shuffledOrder.length}
-          </div>
+        <div className="text-xs text-muted-foreground">
+          {auction.currentIndex + 1} / {auction.shuffledOrder.length}
         </div>
         <div className="flex items-center gap-2">
-          {lastSale && (
+          {saleHistory.length > 0 && (
             <Button variant="outline" size="sm" className="gap-2 border-destructive/50 text-destructive hover:bg-destructive/10" onClick={undoLastSale}>
-              <Undo2 size={16} /> Undo Sale
+              <Undo2 size={16} /> Undo Sale ({saleHistory.length})
             </Button>
           )}
           {currentPlayer && auction.currentBidderId && (
@@ -155,7 +129,6 @@ export default function AuctionPage() {
                 player={currentPlayer}
                 currentBid={auction.currentBid}
                 bidderTeam={currentBidder}
-                timer={auction.timer}
               />
             )}
           </AnimatePresence>
