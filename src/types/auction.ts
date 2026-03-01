@@ -37,7 +37,6 @@ export interface BidEntry {
 export interface AuctionState {
   currentPlayerId: string | null;
   status: "idle" | "active" | "paused" | "completed";
-  timer: number;
   currentBid: number;
   currentBidderId: string | null;
   bidHistory: BidEntry[];

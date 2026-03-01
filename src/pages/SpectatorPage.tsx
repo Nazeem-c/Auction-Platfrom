@@ -1,25 +1,15 @@
 import { useAuctionStore } from "@/store/auctionStore";
 import { AnimatePresence, motion } from "framer-motion";
-import { Timer, Users, Eye } from "lucide-react";
+import { Users, Eye } from "lucide-react";
 import PlayerSlide from "@/components/PlayerSlide";
-import { useEffect, useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 
 export default function SpectatorPage() {
-  const { players, teams, auction, setTimer } = useAuctionStore();
+  const { players, teams, auction } = useAuctionStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const currentPlayer = players.find((p) => p.id === auction.currentPlayerId);
   const currentBidder = teams.find((t) => t.id === auction.currentBidderId);
-
-  // Timer countdown (mirrors auction page)
-  useEffect(() => {
-    if (auction.status !== "active" || !auction.currentPlayerId) return;
-    if (auction.timer <= 0) return;
-    const interval = setInterval(() => {
-      setTimer(auction.timer - 1);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [auction.status, auction.timer, auction.currentPlayerId, setTimer]);
 
   const enterFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -81,12 +71,6 @@ export default function SpectatorPage() {
               {auction.currentIndex + 1} / {auction.shuffledOrder.length}
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <Timer size={14} className="text-muted-foreground" />
-            <span className={`font-display text-2xl font-bold ${auction.timer <= 5 ? "text-destructive animate-pulse" : "text-primary"}`}>
-              {auction.timer}s
-            </span>
-          </div>
         </div>
         {!isFullscreen && (
           <span className="text-xs text-muted-foreground animate-pulse">Click anywhere for fullscreen</span>
@@ -104,7 +88,6 @@ export default function SpectatorPage() {
                 player={currentPlayer}
                 currentBid={auction.currentBid}
                 bidderTeam={currentBidder}
-                timer={auction.timer}
               />
             )}
           </AnimatePresence>

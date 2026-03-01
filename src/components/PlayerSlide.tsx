@@ -5,10 +5,9 @@ interface Props {
   player: Player;
   currentBid: number;
   bidderTeam: Team | undefined;
-  timer: number;
 }
 
-export default function PlayerSlide({ player, currentBid, bidderTeam, timer }: Props) {
+export default function PlayerSlide({ player, currentBid, bidderTeam }: Props) {
   const statKeys = Object.keys(player.stats);
 
   return (
@@ -88,26 +87,6 @@ export default function PlayerSlide({ player, currentBid, bidderTeam, timer }: P
             ))}
           </div>
         </div>
-
-        {/* Timer Warning */}
-        {timer <= 5 && timer > 0 && (
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="text-center"
-          >
-            <span className="text-destructive font-display text-3xl font-bold animate-pulse">
-              ⏰ Going in {timer}...
-            </span>
-          </motion.div>
-        )}
-        {timer === 0 && (
-          <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }} className="text-center">
-            <span className="text-primary font-display text-3xl font-bold">
-              {bidderTeam ? "🔨 SOLD!" : "❌ TIME UP"}
-            </span>
-          </motion.div>
-        )}
       </div>
     </motion.div>
   );
