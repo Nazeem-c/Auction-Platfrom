@@ -1,6 +1,11 @@
 import { create } from "zustand";
+import { subscribeWithSelector } from "zustand/middleware";
 import { Player, Team, AuctionState, BidEntry } from "@/types/auction";
 import { mockPlayers, mockTeams } from "@/data/mockData";
+
+// Cross-tab sync via BroadcastChannel
+const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("auction-sync") : null;
+let isSyncing = false;
 
 // Fisher-Yates shuffle
 function shuffle<T>(arr: T[]): T[] {
@@ -275,3 +280,24 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       },
     })),
 }));
+
+// Broadcast state changes to other tabs
+useAuctionStore.subscribe((state) => {
+  if (!isSyncing && channel) {
+    channel.postMessage({
+      players: state.players,
+      teams: state.teams,
+      auction: state.auction,
+      saleHistory: state.saleHistory,
+    });
+  }
+});
+
+// Receive state from other tabs
+if (channel) {
+  channel.onmessage = (event) => {
+    isSyncing = true;
+    useAuctionStore.setState(event.data);
+    isSyncing = false;
+  };
+}
