@@ -10,6 +10,7 @@ import TeamsPage from "@/pages/TeamsPage";
 import AuctionPage from "@/pages/AuctionPage";
 import ResultsPage from "@/pages/ResultsPage";
 import SpectatorPage from "@/pages/SpectatorPage";
+import PresentPage from "@/pages/PresentPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -47,6 +48,7 @@ const App = () => (
           />
           <Route path="/auction" element={<AuctionPage />} />
           <Route path="/spectator" element={<SpectatorPage />} />
+          <Route path="/present" element={<PresentPage />} />
           <Route
             path="/results"
             element={
