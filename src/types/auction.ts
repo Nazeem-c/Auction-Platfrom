@@ -1,6 +1,7 @@
 export interface Player {
   id: string;
   name: string;
+  number: string;
   age: number;
   basePrice: number;
   soldPrice: number | null;
@@ -9,7 +10,10 @@ export interface Player {
   category: string;
   role: string;
   country: string;
+  location: string;
+  previousTeam: string;
   image: string;
+  paymentScreenshot: string;
   stats: Record<string, number>;
   videoLink?: string;
 }
