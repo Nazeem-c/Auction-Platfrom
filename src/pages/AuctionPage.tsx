@@ -1,6 +1,6 @@
 import { useAuctionStore } from "@/store/auctionStore";
 import { motion, AnimatePresence } from "framer-motion";
-import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Undo2 } from "lucide-react";
+import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Undo2, MonitorPlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useCallback, useEffect } from "react";
 import { playSoldSound, playUnsoldSound } from "@/lib/sounds";
@@ -113,6 +113,9 @@ export default function AuctionPage() {
               <XCircle size={16} /> Unsold
             </Button>
           )}
+          <Button variant="outline" size="sm" onClick={() => window.open('/present', '_blank')} className="gap-2">
+            <MonitorPlay size={16} /> Present
+          </Button>
           <Button variant="outline" size="sm" onClick={toggleFullscreen}>
             <Maximize size={16} />
           </Button>
