@@ -57,7 +57,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
 
   addPlayer: (p) =>
     set((s) => ({
-      players: [...s.players, { ...p, id: `p${Date.now()}`, status: "unsold", soldPrice: null, soldTo: null }],
+      players: [...s.players, { ...p, id: `p${Date.now()}`, status: "unsold", soldPrice: null, soldTo: null, number: p.number || "", location: p.location || "", previousTeam: p.previousTeam || "", paymentScreenshot: p.paymentScreenshot || "" }],
     })),
 
   removePlayer: (id) =>
