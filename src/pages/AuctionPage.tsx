@@ -118,9 +118,6 @@ export default function AuctionPage() {
               <XCircle size={16} /> Unsold
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={() => window.open('/present', '_blank')} className="gap-2">
-            <MonitorPlay size={16} /> Present
-          </Button>
           <Button variant="outline" size="sm" onClick={toggleFullscreen}>
             <Maximize size={16} />
           </Button>
