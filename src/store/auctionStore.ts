@@ -285,6 +285,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
 useAuctionStore.subscribe((state) => {
   if (!isSyncing && channel) {
     channel.postMessage({
+      type: "state-update",
       players: state.players,
       teams: state.teams,
       auction: state.auction,
@@ -293,11 +294,28 @@ useAuctionStore.subscribe((state) => {
   }
 });
 
-// Receive state from other tabs
+// Receive messages from other tabs
 if (channel) {
   channel.onmessage = (event) => {
-    isSyncing = true;
-    useAuctionStore.setState(event.data);
-    isSyncing = false;
+    const data = event.data;
+    if (data.type === "request-state") {
+      // Another tab asked for current state — send it
+      const s = useAuctionStore.getState();
+      channel.postMessage({
+        type: "state-update",
+        players: s.players,
+        teams: s.teams,
+        auction: s.auction,
+        saleHistory: s.saleHistory,
+      });
+    } else {
+      isSyncing = true;
+      const { type, ...state } = data;
+      useAuctionStore.setState(state);
+      isSyncing = false;
+    }
   };
+
+  // On load, request current state from any existing tab
+  channel.postMessage({ type: "request-state" });
 }
