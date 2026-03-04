@@ -1,14 +1,43 @@
 import { useAuctionStore } from "@/store/auctionStore";
 import { AnimatePresence, motion } from "framer-motion";
 import PlayerSlide from "@/components/PlayerSlide";
-import { useEffect, useCallback, useState } from "react";
+import SoldOverlay from "@/components/SoldOverlay";
+import { useEffect, useCallback, useState, useRef } from "react";
+import { Player, Team } from "@/types/auction";
+
+interface SoldInfo {
+  playerName: string;
+  amount: number;
+  team: Team;
+}
 
 export default function PresentPage() {
   const { players, teams, auction } = useAuctionStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [soldInfo, setSoldInfo] = useState<SoldInfo | null>(null);
+  const prevPlayerIdRef = useRef<string | null>(null);
+  const prevPlayersRef = useRef<Player[]>(players);
 
   const currentPlayer = players.find((p) => p.id === auction.currentPlayerId);
   const currentBidder = teams.find((t) => t.id === auction.currentBidderId);
+
+  // Detect when a player goes from active → sold
+  useEffect(() => {
+    const prevPlayers = prevPlayersRef.current;
+    for (const player of players) {
+      const prev = prevPlayers.find((p) => p.id === player.id);
+      if (prev && prev.status === "active" && player.status === "sold" && player.soldTo) {
+        const team = teams.find((t) => t.id === player.soldTo);
+        if (team) {
+          setSoldInfo({ playerName: player.name, amount: player.soldPrice!, team });
+          const timer = setTimeout(() => setSoldInfo(null), 4000);
+          prevPlayersRef.current = players;
+          return () => clearTimeout(timer);
+        }
+      }
+    }
+    prevPlayersRef.current = players;
+  }, [players, teams]);
 
   const enterFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -68,6 +97,18 @@ export default function PresentPage() {
           />
         )}
       </AnimatePresence>
+
+      <AnimatePresence>
+        {soldInfo && (
+          <SoldOverlay
+            key="sold"
+            playerName={soldInfo.playerName}
+            amount={soldInfo.amount}
+            team={soldInfo.team}
+          />
+        )}
+      </AnimatePresence>
+
       {!isFullscreen && (
         <p className="absolute bottom-6 text-xs text-muted-foreground animate-pulse">
           Click anywhere for fullscreen
