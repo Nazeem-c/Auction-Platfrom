@@ -65,9 +65,14 @@ export default function AuctionPage() {
           <p className="text-muted-foreground mb-8 text-lg">
             {players.filter((p) => p.status === "unsold").length} players ready · {teams.length} teams competing
           </p>
-          <Button onClick={startAuction} size="lg" className="text-lg px-8 py-6 gap-3 glow-gold">
-            <Play size={22} /> Start Auction
-          </Button>
+          <div className="flex items-center gap-4">
+            <Button onClick={startAuction} size="lg" className="text-lg px-8 py-6 gap-3 glow-gold">
+              <Play size={22} /> Start Auction
+            </Button>
+            <Button variant="outline" size="lg" onClick={() => window.open('/present', '_blank')} className="text-lg px-8 py-6 gap-3">
+              <MonitorPlay size={22} /> Present
+            </Button>
+          </div>
         </motion.div>
       </div>
     );
@@ -113,9 +118,6 @@ export default function AuctionPage() {
               <XCircle size={16} /> Unsold
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={() => window.open('/present', '_blank')} className="gap-2">
-            <MonitorPlay size={16} /> Present
-          </Button>
           <Button variant="outline" size="sm" onClick={toggleFullscreen}>
             <Maximize size={16} />
           </Button>
