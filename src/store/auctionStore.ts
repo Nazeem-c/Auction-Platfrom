@@ -251,6 +251,34 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     }));
   },
 
+  undoBid: () => {
+    const { auction, players } = get();
+    if (auction.bidHistory.length === 0) return;
+    const newHistory = auction.bidHistory.slice(0, -1);
+    const player = players.find((p) => p.id === auction.currentPlayerId);
+    if (newHistory.length === 0) {
+      // Revert to base price, no bidder
+      set((s) => ({
+        auction: {
+          ...s.auction,
+          currentBid: player?.basePrice || 0,
+          currentBidderId: null,
+          bidHistory: [],
+        },
+      }));
+    } else {
+      const lastBid = newHistory[newHistory.length - 1];
+      set((s) => ({
+        auction: {
+          ...s.auction,
+          currentBid: lastBid.amount,
+          currentBidderId: lastBid.teamId,
+          bidHistory: newHistory,
+        },
+      }));
+    }
+  },
+
   sellPlayer: () => {
     const { auction } = get();
     if (!auction.currentPlayerId || !auction.currentBidderId) return;
