@@ -12,7 +12,7 @@ const syncChannel =
     ? new BroadcastChannel(CHANNEL_KEY)
     : null;
 
-function applyIncomingState(payload: (Pick<AuctionStore, "players" | "teams" | "auction" | "saleHistory"> & { _ts?: number }) | null) {
+function applyIncomingState(payload: any) {
   if (!payload) return;
   const ts = payload._ts ?? 0;
   if (ts <= lastAppliedTs) return;
@@ -26,6 +26,23 @@ function applyIncomingState(payload: (Pick<AuctionStore, "players" | "teams" | "
     isSyncing = false;
   }
 }
+
+// Poll localStorage for changes (covers cross-origin iframes & popups)
+function startPolling() {
+  if (typeof window === "undefined") return;
+  setInterval(() => {
+    if (isSyncing) return;
+    try {
+      const raw = localStorage.getItem(SYNC_KEY);
+      if (!raw) return;
+      const payload = JSON.parse(raw);
+      applyIncomingState(payload);
+    } catch (e) {
+      // ignore
+    }
+  }, 500);
+}
+startPolling();
 
 function broadcastState(state: Pick<AuctionStore, "players" | "teams" | "auction" | "saleHistory">) {
   if (isSyncing) return;
