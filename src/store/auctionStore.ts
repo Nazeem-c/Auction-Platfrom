@@ -3,7 +3,7 @@ import { subscribeWithSelector } from "zustand/middleware";
 import { Player, Team, AuctionState, BidEntry } from "@/types/auction";
 import { mockPlayers, mockTeams } from "@/data/mockData";
 
-// Cross-tab sync via localStorage + storage event
+// Cross-tab sync via localStorage + storage event (v2)
 const SYNC_KEY = "auction-sync-state";
 let isSyncing = false;
 
