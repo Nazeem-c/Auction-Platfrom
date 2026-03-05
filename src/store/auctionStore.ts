@@ -98,6 +98,7 @@ interface AuctionStore {
   prevPlayer: () => void;
   randomPlayer: () => void;
   placeBid: (teamId: string, amount: number) => void;
+  undoBid: () => void;
   sellPlayer: () => void;
   markUnsold: () => void;
   undoLastSale: () => void;
