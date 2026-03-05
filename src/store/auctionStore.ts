@@ -296,41 +296,37 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     })),
 }));
 
-// Broadcast state changes to other tabs
+// Broadcast state changes to other tabs via localStorage
 useAuctionStore.subscribe((state) => {
-  if (!isSyncing && channel) {
-    channel.postMessage({
-      type: "state-update",
-      players: state.players,
-      teams: state.teams,
-      auction: state.auction,
-      saleHistory: state.saleHistory,
-    });
+  broadcastState(state);
+});
+
+// Listen for state changes from other tabs
+window.addEventListener("storage", (event) => {
+  if (event.key !== SYNC_KEY || !event.newValue) return;
+  try {
+    isSyncing = true;
+    const { _ts, ...state } = JSON.parse(event.newValue);
+    useAuctionStore.setState(state);
+  } catch (e) {
+    // ignore parse errors
+  } finally {
+    isSyncing = false;
   }
 });
 
-// Receive messages from other tabs
-if (channel) {
-  channel.onmessage = (event) => {
-    const data = event.data;
-    if (data.type === "request-state") {
-      // Another tab asked for current state — send it
-      const s = useAuctionStore.getState();
-      channel.postMessage({
-        type: "state-update",
-        players: s.players,
-        teams: s.teams,
-        auction: s.auction,
-        saleHistory: s.saleHistory,
-      });
-    } else {
+// On load, read existing state from localStorage (for new tabs)
+try {
+  const existing = localStorage.getItem(SYNC_KEY);
+  if (existing) {
+    const { _ts, ...state } = JSON.parse(existing);
+    // Only apply if the stored state has an active/completed auction
+    if (state.auction && state.auction.status !== "idle") {
       isSyncing = true;
-      const { type, ...state } = data;
       useAuctionStore.setState(state);
       isSyncing = false;
     }
-  };
-
-  // On load, request current state from any existing tab
-  channel.postMessage({ type: "request-state" });
+  }
+} catch (e) {
+  // ignore
 }
