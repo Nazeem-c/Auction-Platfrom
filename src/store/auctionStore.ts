@@ -1,22 +1,48 @@
 import { create } from "zustand";
-import { subscribeWithSelector } from "zustand/middleware";
 import { Player, Team, AuctionState, BidEntry } from "@/types/auction";
 import { mockPlayers, mockTeams } from "@/data/mockData";
 
-// Cross-tab sync via localStorage + storage event (v2)
+// Cross-tab sync via BroadcastChannel + localStorage fallback
 const SYNC_KEY = "auction-sync-state";
+const CHANNEL_KEY = "auction-sync-channel";
 let isSyncing = false;
+let lastAppliedTs = 0;
+const syncChannel =
+  typeof window !== "undefined" && "BroadcastChannel" in window
+    ? new BroadcastChannel(CHANNEL_KEY)
+    : null;
+
+function applyIncomingState(payload: (Pick<AuctionStore, "players" | "teams" | "auction" | "saleHistory"> & { _ts?: number }) | null) {
+  if (!payload) return;
+  const ts = payload._ts ?? 0;
+  if (ts <= lastAppliedTs) return;
+  const { _ts, ...state } = payload;
+
+  try {
+    isSyncing = true;
+    lastAppliedTs = ts;
+    useAuctionStore.setState(state);
+  } finally {
+    isSyncing = false;
+  }
+}
 
 function broadcastState(state: Pick<AuctionStore, "players" | "teams" | "auction" | "saleHistory">) {
   if (isSyncing) return;
+
+  const payload = {
+    players: state.players,
+    teams: state.teams,
+    auction: state.auction,
+    saleHistory: state.saleHistory,
+    _ts: Date.now(),
+  };
+
+  lastAppliedTs = payload._ts;
+  syncChannel?.postMessage(payload);
+
   try {
-    localStorage.setItem(SYNC_KEY, JSON.stringify({
-      players: state.players,
-      teams: state.teams,
-      auction: state.auction,
-      saleHistory: state.saleHistory,
-      _ts: Date.now(),
-    }));
+    localStorage.setItem(SYNC_KEY, JSON.stringify(payload));
   } catch (e) {
     // localStorage full or unavailable
   }
@@ -296,37 +322,36 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     })),
 }));
 
-// Broadcast state changes to other tabs via localStorage
+// Broadcast state changes to other tabs
 useAuctionStore.subscribe((state) => {
   broadcastState(state);
 });
 
-// Listen for state changes from other tabs
-window.addEventListener("storage", (event) => {
-  if (event.key !== SYNC_KEY || !event.newValue) return;
-  try {
-    isSyncing = true;
-    const { _ts, ...state } = JSON.parse(event.newValue);
-    useAuctionStore.setState(state);
-  } catch (e) {
-    // ignore parse errors
-  } finally {
-    isSyncing = false;
-  }
-});
-
-// On load, read existing state from localStorage (for new tabs)
-try {
-  const existing = localStorage.getItem(SYNC_KEY);
-  if (existing) {
-    const { _ts, ...state } = JSON.parse(existing);
-    // Only apply if the stored state has an active/completed auction
-    if (state.auction && state.auction.status !== "idle") {
-      isSyncing = true;
-      useAuctionStore.setState(state);
-      isSyncing = false;
+if (typeof window !== "undefined") {
+  // Listen for state changes from localStorage
+  window.addEventListener("storage", (event) => {
+    if (event.key !== SYNC_KEY || !event.newValue) return;
+    try {
+      const payload = JSON.parse(event.newValue);
+      applyIncomingState(payload);
+    } catch (e) {
+      // ignore parse errors
     }
+  });
+
+  // Listen for state changes from BroadcastChannel (faster than storage events)
+  syncChannel?.addEventListener("message", (event) => {
+    applyIncomingState(event.data);
+  });
+
+  // On load, hydrate from the latest saved snapshot
+  try {
+    const existing = localStorage.getItem(SYNC_KEY);
+    if (existing) {
+      const payload = JSON.parse(existing);
+      applyIncomingState(payload);
+    }
+  } catch (e) {
+    // ignore
   }
-} catch (e) {
-  // ignore
 }
