@@ -3,9 +3,24 @@ import { subscribeWithSelector } from "zustand/middleware";
 import { Player, Team, AuctionState, BidEntry } from "@/types/auction";
 import { mockPlayers, mockTeams } from "@/data/mockData";
 
-// Cross-tab sync via BroadcastChannel
-const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("auction-sync") : null;
+// Cross-tab sync via localStorage + storage event
+const SYNC_KEY = "auction-sync-state";
 let isSyncing = false;
+
+function broadcastState(state: Pick<AuctionStore, "players" | "teams" | "auction" | "saleHistory">) {
+  if (isSyncing) return;
+  try {
+    localStorage.setItem(SYNC_KEY, JSON.stringify({
+      players: state.players,
+      teams: state.teams,
+      auction: state.auction,
+      saleHistory: state.saleHistory,
+      _ts: Date.now(),
+    }));
+  } catch (e) {
+    // localStorage full or unavailable
+  }
+}
 
 // Fisher-Yates shuffle
 function shuffle<T>(arr: T[]): T[] {
