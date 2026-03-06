@@ -14,7 +14,102 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      player_registrations: {
+        Row: {
+          age: number | null
+          base_price: number
+          category: string
+          country: string | null
+          created_at: string
+          id: string
+          image_url: string | null
+          location: string | null
+          name: string
+          payment_screenshot_url: string | null
+          phone: string
+          previous_team: string | null
+          role: string
+          stats: Json | null
+          status: string
+          video_link: string | null
+        }
+        Insert: {
+          age?: number | null
+          base_price?: number
+          category?: string
+          country?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          location?: string | null
+          name: string
+          payment_screenshot_url?: string | null
+          phone: string
+          previous_team?: string | null
+          role: string
+          stats?: Json | null
+          status?: string
+          video_link?: string | null
+        }
+        Update: {
+          age?: number | null
+          base_price?: number
+          category?: string
+          country?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          location?: string | null
+          name?: string
+          payment_screenshot_url?: string | null
+          phone?: string
+          previous_team?: string | null
+          role?: string
+          stats?: Json | null
+          status?: string
+          video_link?: string | null
+        }
+        Relationships: []
+      }
+      team_registrations: {
+        Row: {
+          color: string
+          created_at: string
+          icon_player: string | null
+          id: string
+          logo: string
+          manager_contact: string
+          manager_name: string
+          name: string
+          purse: number
+          status: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          icon_player?: string | null
+          id?: string
+          logo?: string
+          manager_contact: string
+          manager_name: string
+          name: string
+          purse?: number
+          status?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          icon_player?: string | null
+          id?: string
+          logo?: string
+          manager_contact?: string
+          manager_name?: string
+          name?: string
+          purse?: number
+          status?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
