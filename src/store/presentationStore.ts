@@ -1,0 +1,104 @@
+import { create } from "zustand";
+
+// Cross-tab sync
+const SYNC_KEY = "presentation-sync-state";
+const CHANNEL_KEY = "presentation-sync-channel";
+let isSyncing = false;
+let lastAppliedTs = 0;
+const syncChannel =
+  typeof window !== "undefined" && "BroadcastChannel" in window
+    ? new BroadcastChannel(CHANNEL_KEY)
+    : null;
+
+export type SlideType =
+  | "idle"
+  | "auction"
+  | "announcement"
+  | "roster"
+  | "leaderboard"
+  | "countdown"
+  | "custom-image";
+
+export interface PresentationSlide {
+  type: SlideType;
+  title?: string;
+  subtitle?: string;
+  body?: string;
+  teamId?: string; // for roster view
+  imageUrl?: string; // for custom image
+  countdownTo?: number; // timestamp for countdown
+}
+
+interface PresentationStore {
+  currentSlide: PresentationSlide;
+  pushSlide: (slide: PresentationSlide) => void;
+  clearSlide: () => void;
+}
+
+const defaultSlide: PresentationSlide = { type: "idle" };
+
+function applyIncoming(payload: any) {
+  if (!payload) return;
+  const ts = payload._ts ?? 0;
+  if (ts <= lastAppliedTs) return;
+  try {
+    isSyncing = true;
+    lastAppliedTs = ts;
+    usePresentationStore.setState({ currentSlide: payload.currentSlide });
+  } finally {
+    isSyncing = false;
+  }
+}
+
+function broadcast(slide: PresentationSlide) {
+  if (isSyncing) return;
+  const payload = { currentSlide: slide, _ts: Date.now() };
+  lastAppliedTs = payload._ts;
+  syncChannel?.postMessage(payload);
+  try {
+    localStorage.setItem(SYNC_KEY, JSON.stringify(payload));
+  } catch {}
+}
+
+// Poll localStorage
+if (typeof window !== "undefined") {
+  setInterval(() => {
+    if (isSyncing) return;
+    try {
+      const raw = localStorage.getItem(SYNC_KEY);
+      if (!raw) return;
+      applyIncoming(JSON.parse(raw));
+    } catch {}
+  }, 500);
+}
+
+export const usePresentationStore = create<PresentationStore>((set) => ({
+  currentSlide: defaultSlide,
+
+  pushSlide: (slide) => {
+    set({ currentSlide: slide });
+    broadcast(slide);
+  },
+
+  clearSlide: () => {
+    set({ currentSlide: defaultSlide });
+    broadcast(defaultSlide);
+  },
+}));
+
+// Subscribe to broadcast changes
+usePresentationStore.subscribe((state) => {
+  // already handled by pushSlide/clearSlide
+});
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== SYNC_KEY || !e.newValue) return;
+    try { applyIncoming(JSON.parse(e.newValue)); } catch {}
+  });
+  syncChannel?.addEventListener("message", (e) => applyIncoming(e.data));
+  try {
+    const existing = localStorage.getItem(SYNC_KEY);
+    if (existing) applyIncoming(JSON.parse(existing));
+  } catch {}
+}
