@@ -1,0 +1,62 @@
+import { motion } from "framer-motion";
+import { useAuctionStore } from "@/store/auctionStore";
+
+interface Props {
+  teamId: string;
+}
+
+export default function RosterSlide({ teamId }: Props) {
+  const { teams, players } = useAuctionStore();
+  const team = teams.find((t) => t.id === teamId);
+  const teamPlayers = players.filter((p) => p.soldTo === teamId);
+
+  if (!team) return null;
+
+  const spent = team.purse - team.remainingPurse;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="w-full max-w-5xl px-8"
+    >
+      <div className="text-center mb-10">
+        <span className="text-6xl mb-4 block">{team.logo}</span>
+        <h1 className="text-5xl font-display font-bold">{team.name}</h1>
+        <p className="text-muted-foreground mt-2">
+          {teamPlayers.length} players · ₹{spent}L spent · ₹{team.remainingPurse}L purse remaining
+        </p>
+      </div>
+
+      {teamPlayers.length === 0 ? (
+        <p className="text-center text-2xl text-muted-foreground">No players acquired yet</p>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {teamPlayers.map((player, i) => (
+            <motion.div
+              key={player.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.08 }}
+              className="glass rounded-xl overflow-hidden"
+            >
+              <div className="h-32 overflow-hidden">
+                <img
+                  src={player.image}
+                  alt={player.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="p-3">
+                <h3 className="font-display font-bold text-sm">{player.name}</h3>
+                <p className="text-xs text-muted-foreground">{player.role}</p>
+                <p className="text-xs font-semibold text-primary mt-1">₹{player.soldPrice}L</p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      )}
+    </motion.div>
+  );
+}

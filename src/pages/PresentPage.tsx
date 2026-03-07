@@ -1,7 +1,13 @@
 import { useAuctionStore } from "@/store/auctionStore";
+import { usePresentationStore } from "@/store/presentationStore";
 import { AnimatePresence, motion } from "framer-motion";
 import PlayerSlide from "@/components/PlayerSlide";
 import SoldOverlay from "@/components/SoldOverlay";
+import AnnouncementSlide from "@/components/presentation/AnnouncementSlide";
+import LeaderboardSlide from "@/components/presentation/LeaderboardSlide";
+import RosterSlide from "@/components/presentation/RosterSlide";
+import CountdownSlide from "@/components/presentation/CountdownSlide";
+import CustomImageSlide from "@/components/presentation/CustomImageSlide";
 import { useEffect, useCallback, useState, useRef } from "react";
 import { Player, Team } from "@/types/auction";
 
@@ -13,9 +19,9 @@ interface SoldInfo {
 
 export default function PresentPage() {
   const { players, teams, auction } = useAuctionStore();
+  const { currentSlide } = usePresentationStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [soldInfo, setSoldInfo] = useState<SoldInfo | null>(null);
-  const prevPlayerIdRef = useRef<string | null>(null);
   const prevPlayersRef = useRef<Player[]>(players);
 
   const currentPlayer = players.find((p) => p.id === auction.currentPlayerId);
@@ -51,13 +57,79 @@ export default function PresentPage() {
     return () => document.removeEventListener("fullscreenchange", handler);
   }, []);
 
-  if (auction.status === "idle") {
+  // Render the pushed slide content
+  const renderSlide = () => {
+    switch (currentSlide.type) {
+      case "announcement":
+        return (
+          <AnnouncementSlide
+            key="announcement"
+            title={currentSlide.title || ""}
+            body={currentSlide.body}
+          />
+        );
+
+      case "leaderboard":
+        return <LeaderboardSlide key="leaderboard" />;
+
+      case "roster":
+        return currentSlide.teamId ? (
+          <RosterSlide key={`roster-${currentSlide.teamId}`} teamId={currentSlide.teamId} />
+        ) : null;
+
+      case "countdown":
+        return currentSlide.countdownTo ? (
+          <CountdownSlide
+            key="countdown"
+            title={currentSlide.title || "Countdown"}
+            countdownTo={currentSlide.countdownTo}
+          />
+        ) : null;
+
+      case "custom-image":
+        return currentSlide.imageUrl ? (
+          <CustomImageSlide
+            key="custom-image"
+            title={currentSlide.title}
+            imageUrl={currentSlide.imageUrl}
+          />
+        ) : null;
+
+      case "auction":
+        // Show live auction view
+        if (auction.status === "completed") {
+          return (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center">
+              <div className="text-7xl mb-6">🎉</div>
+              <h1 className="text-6xl font-display font-bold mb-4">AUCTION COMPLETE</h1>
+              <p className="text-muted-foreground text-lg">
+                {players.filter((p) => p.status === "sold").length} players sold
+              </p>
+            </motion.div>
+          );
+        }
+        return currentPlayer ? (
+          <PlayerSlide
+            key={currentPlayer.id}
+            player={currentPlayer}
+            currentBid={auction.currentBid}
+            bidderTeam={currentBidder}
+          />
+        ) : null;
+
+      case "idle":
+      default:
+        return null;
+    }
+  };
+
+  // Idle screen (when no slide is pushed and auction is idle)
+  if (currentSlide.type === "idle" && auction.status === "idle") {
     return (
       <div
         className="flex flex-col items-center justify-center h-screen bg-background cursor-pointer overflow-hidden"
         onClick={enterFullscreen}
       >
-        {/* Tournament Title */}
         <motion.div
           initial={{ opacity: 0, y: -30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -71,7 +143,6 @@ export default function PresentPage() {
           <p className="text-xl text-muted-foreground">Season 2026 · Grand Tournament</p>
         </motion.div>
 
-        {/* Scrolling Team Logos */}
         <div className="w-full overflow-hidden py-6">
           <motion.div
             className="flex gap-12 items-center"
@@ -100,7 +171,6 @@ export default function PresentPage() {
           </motion.div>
         </div>
 
-        {/* Waiting text */}
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: [0.4, 1, 0.4] }}
@@ -119,33 +189,30 @@ export default function PresentPage() {
     );
   }
 
-  if (auction.status === "completed") {
-    return (
-      <div className="flex items-center justify-center h-screen bg-background">
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center">
-          <div className="text-7xl mb-6">🎉</div>
-          <h1 className="text-6xl font-display font-bold mb-4">AUCTION COMPLETE</h1>
-          <p className="text-muted-foreground text-lg">
-            {players.filter((p) => p.status === "sold").length} players sold
-          </p>
-        </motion.div>
-      </div>
-    );
-  }
+  // When auction is active but no specific slide is pushed, auto-show auction
+  const effectiveSlide = currentSlide.type === "idle" && auction.status === "active" 
+    ? { ...currentSlide, type: "auction" as const } 
+    : currentSlide;
 
   return (
     <div
-      className="flex items-center justify-center h-screen bg-background cursor-default select-none"
+      className="flex items-center justify-center h-screen bg-background cursor-default select-none overflow-auto"
       onClick={!isFullscreen ? enterFullscreen : undefined}
     >
       <AnimatePresence mode="wait">
-        {currentPlayer && (
-          <PlayerSlide
-            key={currentPlayer.id}
-            player={currentPlayer}
-            currentBid={auction.currentBid}
-            bidderTeam={currentBidder}
-          />
+        {effectiveSlide.type === "auction" ? (
+          <>
+            {currentPlayer && (
+              <PlayerSlide
+                key={currentPlayer.id}
+                player={currentPlayer}
+                currentBid={auction.currentBid}
+                bidderTeam={currentBidder}
+              />
+            )}
+          </>
+        ) : (
+          renderSlide()
         )}
       </AnimatePresence>
 

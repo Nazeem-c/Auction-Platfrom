@@ -12,6 +12,7 @@ import AuctionPage from "@/pages/AuctionPage";
 import ResultsPage from "@/pages/ResultsPage";
 import SpectatorPage from "@/pages/SpectatorPage";
 import PresentPage from "@/pages/PresentPage";
+import PresenterControlPage from "@/pages/PresenterControlPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPlayerPage from "@/pages/RegisterPlayerPage";
 import RegisterTeamPage from "@/pages/RegisterTeamPage";
@@ -39,6 +40,9 @@ const App = () => (
           <Route path="/register/team" element={<RegisterTeamPage />} />
           <Route path="/spectator" element={<SpectatorPage />} />
           <Route path="/present" element={<PresentPage />} />
+
+          {/* Protected admin routes */}
+          <Route path="/presenter" element={<ProtectedRoute><AppLayout><PresenterControlPage /></AppLayout></ProtectedRoute>} />
 
           {/* Protected admin routes */}
           <Route path="/" element={<ProtectedRoute><AppLayout><DashboardPage /></AppLayout></ProtectedRoute>} />
