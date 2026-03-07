@@ -1,11 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, Users, Shield, Presentation, Trophy } from "lucide-react";
+import { LayoutDashboard, Users, Shield, Presentation, Trophy, Monitor } from "lucide-react";
 
 const navItems = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
   { to: "/players", icon: Users, label: "Players" },
   { to: "/teams", icon: Shield, label: "Teams" },
   { to: "/auction", icon: Presentation, label: "Auction" },
+  { to: "/presenter", icon: Monitor, label: "Presenter" },
   { to: "/results", icon: Trophy, label: "Results" },
 ];
 
