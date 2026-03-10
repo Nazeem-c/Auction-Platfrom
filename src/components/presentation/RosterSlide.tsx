@@ -49,7 +49,10 @@ export default function RosterSlide({ teamId }: Props) {
                 />
               </div>
               <div className="p-3">
-                <h3 className="font-display font-bold text-sm">{player.name}</h3>
+                <div className="flex items-center justify-between mb-0.5">
+                  <h3 className="font-display font-bold text-sm truncate">{player.name}</h3>
+                  <span className="text-[8px] font-black bg-primary/20 text-primary px-1 rounded border border-primary/30 shrink-0">{player.playerId}</span>
+                </div>
                 <p className="text-xs text-muted-foreground">{player.role}</p>
                 <p className="text-xs font-semibold text-primary mt-1">₹{player.soldPrice}L</p>
               </div>

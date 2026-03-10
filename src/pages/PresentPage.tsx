@@ -2,14 +2,102 @@ import { useAuctionStore } from "@/store/auctionStore";
 import { usePresentationStore } from "@/store/presentationStore";
 import { AnimatePresence, motion } from "framer-motion";
 import PlayerSlide from "@/components/PlayerSlide";
-import SoldOverlay from "@/components/SoldOverlay";
+import BidToast from "@/components/BidToast";
+import confetti from "canvas-confetti";
 import AnnouncementSlide from "@/components/presentation/AnnouncementSlide";
 import LeaderboardSlide from "@/components/presentation/LeaderboardSlide";
 import RosterSlide from "@/components/presentation/RosterSlide";
 import CountdownSlide from "@/components/presentation/CountdownSlide";
 import CustomImageSlide from "@/components/presentation/CustomImageSlide";
+import VideoSlide from "@/components/presentation/VideoSlide";
+import RulesDisplay from "@/components/RulesDisplay";
 import { useEffect, useCallback, useState, useRef } from "react";
-import { Player, Team } from "@/types/auction";
+import { Player, Team, BidEntry } from "@/types/auction";
+import { Maximize2 } from "lucide-react";
+import WelcomeSlide from "@/components/presentation/WelcomeSlide";
+
+interface NextUpTeaserProps {
+  player: Player | null;
+}
+
+function NextUpTeaser({ player }: NextUpTeaserProps) {
+  if (!player) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className="text-center relative z-10"
+    >
+      <motion.div
+        animate={{ 
+          y: [0, -10, 0],
+          rotateY: [0, 10, -10, 0]
+        }}
+        transition={{ 
+          duration: 4, 
+          repeat: Infinity, 
+          ease: "easeInOut" 
+        }}
+        className="mb-8 relative inline-block"
+      >
+        <div className="w-64 h-80 bg-card/40 backdrop-blur-xl border-2 border-primary/30 rounded-[2rem] flex flex-col items-center justify-center relative overflow-hidden group shadow-2xl">
+          {/* Mystery Background Effects */}
+          <div className="absolute inset-0 bg-gradient-to-t from-primary/20 via-transparent to-transparent opacity-50" />
+          <motion.div 
+            animate={{ 
+              opacity: [0.3, 0.6, 0.3],
+              scale: [1, 1.2, 1]
+            }}
+            transition={{ duration: 3, repeat: Infinity }}
+            className="absolute inset-0 bg-[radial-gradient(circle_at_center,var(--tw-gradient-from),transparent_70%)] from-primary/10"
+          />
+          
+          <div className="relative z-10 flex flex-col items-center">
+            <div className="w-40 h-40 bg-muted/50 rounded-full flex items-center justify-center mb-6 border border-border/50 shadow-inner">
+              <Maximize2 size={80} className="text-primary/40 animate-pulse" />
+            </div>
+            
+            <div className="space-y-3">
+              <div className="h-6 w-40 bg-muted/40 rounded-full animate-pulse mx-auto" />
+              <div className="h-4 w-24 bg-muted/30 rounded-full animate-pulse mx-auto" />
+            </div>
+          </div>
+
+          {/* Glowing bottom bar */}
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
+        </div>
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.5 }}
+      >
+        <h2 className="text-4xl font-display font-bold mb-2 tracking-tight">
+          NEXT <span className="text-primary">PREMIER</span> PLAYER
+        </h2>
+        <div className="flex items-center justify-center gap-3 text-muted-foreground uppercase tracking-[0.3em] text-sm">
+          <span className="text-primary/70 font-black">{player.playerId}</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-primary/20" />
+          <span>{player.category}</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-primary/40" />
+          <span>{player.role}</span>
+        </div>
+        
+        <motion.div
+          animate={{ opacity: [0.4, 1, 0.4] }}
+          transition={{ duration: 2, repeat: Infinity }}
+          className="mt-8 py-2 px-6 rounded-full border border-primary/20 bg-primary/5 inline-block"
+        >
+          <p className="text-xs font-semibold text-primary uppercase tracking-widest">
+            Preparing for Reveal...
+          </p>
+        </motion.div>
+      </motion.div>
+    </motion.div>
+  );
+}
 
 interface SoldInfo {
   playerName: string;
@@ -22,10 +110,36 @@ export default function PresentPage() {
   const { currentSlide } = usePresentationStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [soldInfo, setSoldInfo] = useState<SoldInfo | null>(null);
+  
+  // Track an array of active bids for the notification stack
+  const [activeBids, setActiveBids] = useState<{ id: string; bid: BidEntry; team: Team }[]>([]);
   const prevPlayersRef = useRef<Player[]>(players);
+  const prevBidHistoryLenRef = useRef(0);
 
   const currentPlayer = players.find((p) => p.id === auction.currentPlayerId);
   const currentBidder = teams.find((t) => t.id === auction.currentBidderId);
+
+  // Detect when a new bid is placed
+  useEffect(() => {
+    const hist = auction.bidHistory;
+    if (hist.length > prevBidHistoryLenRef.current && hist.length > 0) {
+      const entry = hist[hist.length - 1];
+      const team = teams.find((t) => t.id === entry.teamId);
+      if (team) {
+        const id = `${entry.timestamp}-${Math.random()}`;
+        setActiveBids(prev => [...prev.slice(-10), { id, bid: entry, team }]); // Support up to 10 floating at once
+        
+        // Auto-remove after 4s to match new float animation
+        setTimeout(() => {
+          setActiveBids(prev => prev.filter(b => b.id !== id));
+        }, 4000);
+        
+        prevBidHistoryLenRef.current = hist.length;
+      }
+    }
+    // Reset counter when player changes (bidHistory resets to [])
+    if (hist.length === 0) prevBidHistoryLenRef.current = 0;
+  }, [auction.bidHistory, teams]);
 
   // Detect when a player goes from active → sold
   useEffect(() => {
@@ -35,6 +149,19 @@ export default function PresentPage() {
       if (prev && prev.status === "active" && player.status === "sold" && player.soldTo) {
         const team = teams.find((t) => t.id === player.soldTo);
         if (team) {
+          // Fire confetti from both sides behind the card
+          const fire = (x: number) =>
+            confetti({
+              particleCount: 80,
+              angle: x < 0.5 ? 60 : 120,
+              spread: 55,
+              origin: { x, y: 0.65 },
+              colors: ["#f5a623", "#f7c948", "#fff", "#e8912d"],
+            });
+          fire(0.15);
+          fire(0.85);
+          setTimeout(() => { fire(0.3); fire(0.7); }, 400);
+
           setSoldInfo({ playerName: player.name, amount: player.soldPrice!, team });
           const timer = setTimeout(() => setSoldInfo(null), 4000);
           prevPlayersRef.current = players;
@@ -46,8 +173,19 @@ export default function PresentPage() {
   }, [players, teams]);
 
   const enterFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
+    try {
+      if (!document.fullscreenElement && document.documentElement) {
+        const docEl = document.documentElement as any;
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch((err: any) => console.log(err));
+        } else if (docEl.webkitRequestFullscreen) { /* Safari */
+          docEl.webkitRequestFullscreen();
+        } else if (docEl.msRequestFullscreen) { /* IE11 */
+          docEl.msRequestFullscreen();
+        }
+      }
+    } catch (err) {
+      console.error("Error attempting to enable fullscreen:", err);
     }
   }, []);
 
@@ -59,7 +197,9 @@ export default function PresentPage() {
 
   // Render the pushed slide content
   const renderSlide = () => {
-    switch (currentSlide.type) {
+    const effectiveSlideType = currentSlide.type;
+
+    switch (effectiveSlideType) {
       case "announcement":
         return (
           <AnnouncementSlide
@@ -95,6 +235,11 @@ export default function PresentPage() {
           />
         ) : null;
 
+      case "video":
+        return currentSlide.videoUrl ? (
+          <VideoSlide key="video" videoUrl={currentSlide.videoUrl} />
+        ) : null;
+
       case "auction":
         // Show live auction view
         if (auction.status === "completed") {
@@ -108,6 +253,7 @@ export default function PresentPage() {
             </motion.div>
           );
         }
+
         return currentPlayer ? (
           <PlayerSlide
             key={currentPlayer.id}
@@ -118,200 +264,77 @@ export default function PresentPage() {
         ) : null;
 
       case "idle":
+        return <WelcomeSlide key="welcome" teams={teams} />;
       default:
         return null;
     }
   };
 
-  // Idle screen (when no slide is pushed and auction is idle)
-  if (currentSlide.type === "idle" && auction.status === "idle") {
-    return (
-      <div
-        className="flex flex-col items-center justify-center h-screen bg-background cursor-pointer overflow-hidden relative"
-        onClick={enterFullscreen}
-      >
-        {/* Floating mosaic background */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          {[...teams, ...teams, ...teams].map((team, i) => {
-            const row = Math.floor(i / 4);
-            const col = i % 4;
-            const baseX = 10 + col * 22;
-            const baseY = 8 + row * 35;
-            return (
-              <motion.div
-                key={`mosaic-${team.id}-${i}`}
-                className="absolute"
-                style={{ left: `${baseX}%`, top: `${baseY}%` }}
-                initial={{ opacity: 0, scale: 0 }}
-                animate={{
-                  opacity: [0, 0.08, 0.12, 0.08, 0],
-                  scale: [0.8, 1, 1.05, 1, 0.8],
-                  y: [0, -10, 0, 10, 0],
-                }}
-                transition={{
-                  duration: 8,
-                  repeat: Infinity,
-                  delay: i * 0.7,
-                  ease: "easeInOut",
-                }}
-              >
-                <div
-                  className="w-28 h-28 rounded-3xl flex items-center justify-center text-6xl blur-[0.5px]"
-                  style={{
-                    background: `hsl(${team.color} / 0.15)`,
-                    boxShadow: `0 0 60px hsl(${team.color} / 0.1)`,
-                  }}
-                >
-                  {team.logo}
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {/* Welcome greeting */}
-        <motion.div
-          initial={{ opacity: 0, y: -40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, ease: "easeOut" }}
-          className="text-center mb-6 z-10"
-        >
-          <motion.p
-            initial={{ opacity: 0, letterSpacing: "0.5em" }}
-            animate={{ opacity: 1, letterSpacing: "0.3em" }}
-            transition={{ duration: 1.2, delay: 0.3 }}
-            className="text-sm text-primary font-display font-semibold tracking-[0.3em] uppercase mb-4"
-          >
-            Welcome to the
-          </motion.p>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-          >
-            <div className="text-8xl mb-6">🏆</div>
-          </motion.div>
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.9 }}
-            className="text-7xl font-display font-bold mb-3"
-          >
-            <span className="text-primary">PLAYER</span> AUCTION
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 1.2 }}
-            className="text-xl text-muted-foreground"
-          >
-            Season 2026 · Grand Tournament
-          </motion.p>
-        </motion.div>
-
-        {/* Scrolling team strip */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.5, duration: 1 }}
-          className="w-full overflow-hidden py-6 z-10"
-        >
-          <motion.div
-            className="flex gap-12 items-center"
-            animate={{ x: ["0%", "-50%"] }}
-            transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
-          >
-            {[...teams, ...teams, ...teams, ...teams].map((team, i) => (
-              <motion.div
-                key={`strip-${team.id}-${i}`}
-                className="flex flex-col items-center gap-3 shrink-0"
-                whileHover={{ scale: 1.1 }}
-              >
-                <div
-                  className="w-20 h-20 rounded-2xl flex items-center justify-center text-4xl shadow-lg border border-border backdrop-blur-sm"
-                  style={{
-                    background: `hsl(${team.color} / 0.12)`,
-                    boxShadow: `0 4px 20px hsl(${team.color} / 0.15)`,
-                  }}
-                >
-                  {team.logo}
-                </div>
-                <span className="text-xs font-display font-semibold text-foreground/80 whitespace-nowrap">
-                  {team.name}
-                </span>
-              </motion.div>
-            ))}
-          </motion.div>
-        </motion.div>
-
-        {/* Pulsing wait text */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 2, duration: 0.8 }}
-          className="z-10 mt-8"
-        >
-          <motion.p
-            animate={{ opacity: [0.4, 1, 0.4] }}
-            transition={{ duration: 2.5, repeat: Infinity }}
-            className="text-muted-foreground text-sm tracking-widest uppercase"
-          >
-            Waiting for auction to begin…
-          </motion.p>
-        </motion.div>
-
-        {!isFullscreen && (
-          <p className="absolute bottom-6 text-xs text-muted-foreground animate-pulse z-10">
-            Click anywhere for fullscreen
-          </p>
-        )}
-      </div>
-    );
-  }
-
-  // When auction is active but no specific slide is pushed, auto-show auction
-  const effectiveSlide = currentSlide.type === "idle" && auction.status === "active" 
-    ? { ...currentSlide, type: "auction" as const } 
-    : currentSlide;
-
+  // Show the slide content (WelcomeSlide is the default for 'idle' type)
   return (
     <div
-      className="flex items-center justify-center h-screen bg-background cursor-default select-none overflow-auto"
-      onClick={!isFullscreen ? enterFullscreen : undefined}
+      className="relative h-screen bg-[#020202] cursor-pointer select-none overflow-hidden"
+      onClick={enterFullscreen}
     >
-      <AnimatePresence mode="wait">
-        {effectiveSlide.type === "auction" ? (
-          <>
-            {currentPlayer && (
-              <PlayerSlide
-                key={currentPlayer.id}
-                player={currentPlayer}
-                currentBid={auction.currentBid}
-                bidderTeam={currentBidder}
-              />
-            )}
-          </>
-        ) : (
-          renderSlide()
-        )}
-      </AnimatePresence>
 
+      {/* Mesh Overlay */}
+      <div className="absolute inset-0 opacity-10 pointer-events-none bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:60px_60px]" />
+      
+      {/* Full-screen slide area */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <AnimatePresence mode="wait">
+          {renderSlide()}
+        </AnimatePresence>
+      </div>
+
+      {/* Rules Overlay for Presentation */}
       <AnimatePresence>
-        {soldInfo && (
-          <SoldOverlay
-            key="sold"
-            playerName={soldInfo.playerName}
-            amount={soldInfo.amount}
-            team={soldInfo.team}
-          />
+        {auction.showRules && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="absolute inset-0 z-[100] flex items-center justify-center p-12 bg-black/60 backdrop-blur-md"
+          >
+            <div className="w-full h-full bg-card/90 border-2 border-primary/30 rounded-3xl p-16 shadow-2xl relative overflow-hidden flex flex-col">
+              <div className="absolute top-0 right-0 p-8">
+                <div className="text-6xl opacity-20">📜</div>
+              </div>
+              <h1 className="text-5xl font-display font-bold text-primary mb-8 border-b border-primary/20 pb-6">
+                AUCTION RULES | ലേല നിയമങ്ങൾ
+              </h1>
+              <div className="w-full flex-grow overflow-auto pr-4">
+                <RulesDisplay />
+              </div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
+      {/* Fullscreen button floating bottom-right */}
       {!isFullscreen && (
-        <p className="absolute bottom-6 text-xs text-muted-foreground animate-pulse">
-          Click anywhere for fullscreen
-        </p>
+        <button
+          onClick={(e) => { e.stopPropagation(); enterFullscreen(); }}
+          className="absolute bottom-5 right-5 z-50 flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white/70 hover:text-white text-xs font-semibold px-3 py-2 rounded-lg backdrop-blur-sm transition-all pointer-events-auto"
+        >
+          <Maximize2 size={13} /> Fullscreen
+        </button>
       )}
+
+      {/* Floating Bid Notifications */}
+      <div className="absolute inset-0 z-50 pointer-events-none overflow-hidden">
+        <AnimatePresence>
+          {activeBids.map((item) => (
+            <BidToast
+              key={item.id}
+              bid={item.bid}
+              teamLogo={item.team.logo}
+              teamColor={item.team.color}
+            />
+          ))}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }
+

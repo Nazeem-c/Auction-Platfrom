@@ -1,9 +1,22 @@
 import { useAuctionStore } from "@/store/auctionStore";
-import { Users, Shield, DollarSign, TrendingUp } from "lucide-react";
+import { Users, Shield, DollarSign, TrendingUp, RotateCcw } from "lucide-react";
 import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function DashboardPage() {
-  const { players, teams, auction } = useAuctionStore();
+  const { players, teams, auction, resetAuction } = useAuctionStore();
+  const [showResetDialog, setShowResetDialog] = useState(false);
   const sold = players.filter((p) => p.status === "sold");
   const totalSpent = sold.reduce((s, p) => s + (p.soldPrice || 0), 0);
 
@@ -16,9 +29,19 @@ export default function DashboardPage() {
 
   return (
     <div className="p-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-display font-bold">Dashboard</h1>
-        <p className="text-muted-foreground mt-1">Auction overview and statistics</p>
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-display font-bold">Dashboard</h1>
+          <p className="text-muted-foreground mt-1">Auction overview and statistics</p>
+        </div>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className="gap-2 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={() => setShowResetDialog(true)}
+        >
+          <RotateCcw size={16} /> Restart Auction
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -52,7 +75,10 @@ export default function DashboardPage() {
                 return (
                   <div key={p.id} className="flex items-center justify-between py-2 border-b border-border last:border-0">
                     <div>
-                      <p className="font-medium text-sm">{p.name}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-sm">{p.name}</p>
+                        <span className="text-[9px] font-black bg-primary/10 text-primary px-1.5 py-0.5 rounded border border-primary/20">{p.playerId}</span>
+                      </div>
                       <p className="text-xs text-muted-foreground">{team?.name}</p>
                     </div>
                     <span className="text-primary font-display font-bold">₹{p.soldPrice}L</span>
@@ -90,6 +116,35 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Reset Confirmation Dialog */}
+      <AlertDialog open={showResetDialog} onOpenChange={setShowResetDialog}>
+        <AlertDialogContent className="max-w-md text-center">
+          <AlertDialogHeader className="flex flex-col items-center gap-2">
+            <div className="w-16 h-16 bg-destructive/10 text-destructive rounded-full flex items-center justify-center mb-2">
+              <RotateCcw size={32} />
+            </div>
+            <AlertDialogTitle className="text-2xl font-display">
+              Restart Auction?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This will clear all sales, reset team purses, and shuffle the players again. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row justify-center gap-3 sm:justify-center">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                resetAuction();
+                setShowResetDialog(false);
+              }} 
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground gap-2"
+            >
+              Restart Now
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -12,9 +12,20 @@ export default function SpectatorPage() {
   const currentBidder = teams.find((t) => t.id === auction.currentBidderId);
 
   const enterFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
-      setIsFullscreen(true);
+    try {
+      if (!document.fullscreenElement && document.documentElement) {
+        const docEl = document.documentElement as any;
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch((err: any) => console.log(err));
+        } else if (docEl.webkitRequestFullscreen) { /* Safari */
+          docEl.webkitRequestFullscreen();
+        } else if (docEl.msRequestFullscreen) { /* IE11 */
+          docEl.msRequestFullscreen();
+        }
+        setIsFullscreen(true);
+      }
+    } catch (err) {
+      console.error("Error attempting to enable fullscreen:", err);
     }
   }, []);
 
@@ -111,7 +122,14 @@ export default function SpectatorPage() {
                   animate={{ opacity: 1, y: 0 }}
                   className={`flex justify-between text-sm py-2 px-3 rounded-lg ${i === 0 ? "bg-primary/10 border border-primary/30" : ""}`}
                 >
-                  <span className="text-muted-foreground">{b.teamName}</span>
+                  <div>
+                    <span className="text-muted-foreground">{b.teamName}</span>
+                    {b.playerDisplayId && (
+                      <span className="text-[8px] font-black bg-white/5 border border-white/10 px-1 ml-2 text-white/40 rounded uppercase tracking-tighter">
+                        {b.playerDisplayId}
+                      </span>
+                    )}
+                  </div>
                   <span className="text-primary font-display font-bold">₹{b.amount}L</span>
                 </motion.div>
               ))

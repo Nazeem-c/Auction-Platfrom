@@ -58,6 +58,7 @@ export default function ResultsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-muted-foreground text-xs uppercase tracking-wider">
+                  <th className="text-left p-4">ID</th>
                   <th className="text-left p-4">Player</th>
                   <th className="text-left p-4">Role</th>
                   <th className="text-left p-4">Base</th>
@@ -70,11 +71,21 @@ export default function ResultsPage() {
                   const team = teams.find((t) => t.id === p.soldTo);
                   return (
                     <tr key={p.id} className="border-b border-border last:border-0">
+                      <td className="p-4">
+                        <span className="text-[10px] font-black bg-primary/10 text-primary px-1.5 py-0.5 rounded border border-primary/20">
+                          {p.playerId}
+                        </span>
+                      </td>
                       <td className="p-4 font-medium">{p.name}</td>
                       <td className="p-4 text-muted-foreground">{p.role}</td>
                       <td className="p-4 text-muted-foreground">₹{p.basePrice}L</td>
                       <td className="p-4 font-display font-bold text-primary">₹{p.soldPrice}L</td>
-                      <td className="p-4">{team?.logo} {team?.name}</td>
+                      <td className="p-4 text-muted-foreground">
+                        <span className="flex items-center gap-2">
+                          <span className="text-lg">{team?.logo}</span>
+                          {team?.name}
+                        </span>
+                      </td>
                     </tr>
                   );
                 })}

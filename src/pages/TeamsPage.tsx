@@ -70,8 +70,9 @@ export default function TeamsPage() {
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Squad</p>
                   <div className="flex flex-wrap gap-2">
                     {teamPlayers.map((p) => (
-                      <span key={p.id} className="text-xs bg-muted px-2 py-1 rounded-md">
-                        {p.name} <span className="text-primary">₹{p.soldPrice}L</span>
+                      <span key={p.id} className="text-[11px] bg-muted border border-border px-2.5 py-1 rounded-md flex items-center gap-1.5 font-medium">
+                        <span className="text-[9px] font-black text-primary/60">{p.playerId}</span>
+                        {p.name} <span className="text-primary font-bold ml-1">₹{p.soldPrice}L</span>
                       </span>
                     ))}
                   </div>

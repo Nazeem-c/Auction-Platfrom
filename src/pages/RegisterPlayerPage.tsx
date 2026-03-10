@@ -25,6 +25,7 @@ const RegisterPlayerPage = () => {
     category: "Gold",
     base_price: "100",
     video_link: "",
+    playerId: "",
   });
 
   const update = (key: string, value: string) => setForm((f) => ({ ...f, [key]: value }));
@@ -65,6 +66,8 @@ const RegisterPlayerPage = () => {
         video_link: form.video_link.trim() || null,
         image_url,
         payment_screenshot_url,
+        // @ts-ignore - Adding this if the column exists but types aren't updated
+        player_id: form.playerId.trim() || null,
       });
 
       if (error) throw error;
@@ -84,7 +87,7 @@ const RegisterPlayerPage = () => {
           <CheckCircle className="h-16 w-16 text-gold mx-auto mb-4" />
           <h1 className="text-3xl font-bold text-gold mb-2">Registration Complete!</h1>
           <p className="text-muted-foreground">Your registration has been submitted. The admin will review and approve it.</p>
-          <Button onClick={() => { setSubmitted(false); setForm({ name: "", phone: "", age: "", role: "Forward", country: "", location: "", previous_team: "", category: "Gold", base_price: "100", video_link: "" }); setImageFile(null); setPaymentFile(null); }} className="mt-6 gradient-gold text-primary-foreground">
+          <Button onClick={() => { setSubmitted(false); setForm({ name: "", phone: "", age: "", role: "Forward", country: "", location: "", previous_team: "", category: "Gold", base_price: "100", video_link: "", playerId: "" }); setImageFile(null); setPaymentFile(null); }} className="mt-6 gradient-gold text-primary-foreground">
             Register Another Player
           </Button>
         </div>
@@ -103,7 +106,12 @@ const RegisterPlayerPage = () => {
         <div className="glass rounded-xl p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <div className="col-span-2 space-y-1.5">
+              <div className="space-y-1.5">
+                <Label>Player ID (Optional)</Label>
+                <Input value={form.playerId} onChange={(e) => update("playerId", e.target.value)} placeholder="MSL001" maxLength={20} />
+              </div>
+
+              <div className="space-y-1.5">
                 <Label>Full Name *</Label>
                 <Input value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="John Doe" required maxLength={100} />
               </div>

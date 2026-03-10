@@ -17,7 +17,8 @@ export type SlideType =
   | "roster"
   | "leaderboard"
   | "countdown"
-  | "custom-image";
+  | "custom-image"
+  | "video";
 
 export interface PresentationSlide {
   type: SlideType;
@@ -26,13 +27,17 @@ export interface PresentationSlide {
   body?: string;
   teamId?: string; // for roster view
   imageUrl?: string; // for custom image
+  videoUrl?: string; // for video slide
   countdownTo?: number; // timestamp for countdown
 }
 
 interface PresentationStore {
   currentSlide: PresentationSlide;
+  videoQueue: string[];
   pushSlide: (slide: PresentationSlide) => void;
   clearSlide: () => void;
+  addToVideoQueue: (playerIds: string[]) => void;
+  popVideoQueue: () => string | null;
 }
 
 const defaultSlide: PresentationSlide = { type: "idle" };
@@ -57,7 +62,7 @@ function broadcast(slide: PresentationSlide) {
   syncChannel?.postMessage(payload);
   try {
     localStorage.setItem(SYNC_KEY, JSON.stringify(payload));
-  } catch {}
+  } catch { }
 }
 
 // Poll localStorage
@@ -68,12 +73,13 @@ if (typeof window !== "undefined") {
       const raw = localStorage.getItem(SYNC_KEY);
       if (!raw) return;
       applyIncoming(JSON.parse(raw));
-    } catch {}
+    } catch { }
   }, 500);
 }
 
-export const usePresentationStore = create<PresentationStore>((set) => ({
+export const usePresentationStore = create<PresentationStore>((set, get) => ({
   currentSlide: defaultSlide,
+  videoQueue: [],
 
   pushSlide: (slide) => {
     set({ currentSlide: slide });
@@ -83,6 +89,18 @@ export const usePresentationStore = create<PresentationStore>((set) => ({
   clearSlide: () => {
     set({ currentSlide: defaultSlide });
     broadcast(defaultSlide);
+  },
+
+  addToVideoQueue: (playerIds) => {
+    set((state) => ({ videoQueue: [...state.videoQueue, ...playerIds] }));
+  },
+
+  popVideoQueue: () => {
+    const { videoQueue } = get();
+    if (videoQueue.length === 0) return null;
+    const next = videoQueue[0];
+    set({ videoQueue: videoQueue.slice(1) });
+    return next;
   },
 }));
 
@@ -94,11 +112,11 @@ usePresentationStore.subscribe((state) => {
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
     if (e.key !== SYNC_KEY || !e.newValue) return;
-    try { applyIncoming(JSON.parse(e.newValue)); } catch {}
+    try { applyIncoming(JSON.parse(e.newValue)); } catch { }
   });
   syncChannel?.addEventListener("message", (e) => applyIncoming(e.data));
   try {
     const existing = localStorage.getItem(SYNC_KEY);
     if (existing) applyIncoming(JSON.parse(existing));
-  } catch {}
+  } catch { }
 }
