@@ -38,9 +38,14 @@ const LoginPage = () => {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gold mb-2">Auction Ace</h1>
-          <p className="text-muted-foreground">Admin Panel Login</p>
+        <div className="flex flex-col items-center mb-8">
+          <div className="w-24 h-24 mb-6 rounded-3xl bg-primary/10 p-5 border border-primary/20 flex items-center justify-center shadow-xl">
+             <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain" />
+          </div>
+          <h1 className="text-4xl font-display font-black text-white tracking-tighter uppercase leading-none mb-2">
+            MAHI SUPER <span className="text-primary">LEAGUE</span>
+          </h1>
+          <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">Season 2026 · Admin Portal</p>
         </div>
 
         <div className="glass rounded-xl p-8">

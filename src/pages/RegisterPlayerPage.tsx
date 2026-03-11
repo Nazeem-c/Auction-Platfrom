@@ -4,28 +4,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { CheckCircle, Upload, User } from "lucide-react";
+import { CheckCircle, Upload } from "lucide-react";
 
-const ROLES = ["Forward", "Midfielder", "Defender", "Goalkeeper"];
-const CATEGORIES = ["Diamond", "Platinum", "Gold", "Silver"];
+const POSITIONS = ["Forward", "Defender", "Keeper"];
 
 const RegisterPlayerPage = () => {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [paymentFile, setPaymentFile] = useState<File | null>(null);
   const [form, setForm] = useState({
     name: "",
     phone: "",
     age: "",
     role: "Forward",
-    country: "",
     location: "",
     previous_team: "",
-    category: "Gold",
-    base_price: "100",
-    video_link: "",
-    playerId: "",
   });
 
   const update = (key: string, value: string) => setForm((f) => ({ ...f, [key]: value }));
@@ -42,32 +35,22 @@ const RegisterPlayerPage = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.phone.trim() || !form.role) {
-      toast.error("Please fill in all required fields");
+      toast.error("Please fill in Name, Phone and Position");
       return;
     }
     setLoading(true);
     try {
       let image_url: string | null = null;
-      let payment_screenshot_url: string | null = null;
-
       if (imageFile) image_url = await uploadFile(imageFile, "players");
-      if (paymentFile) payment_screenshot_url = await uploadFile(paymentFile, "payments");
 
       const { error } = await supabase.from("player_registrations").insert({
         name: form.name.trim(),
         phone: form.phone.trim(),
         age: form.age ? parseInt(form.age) : null,
         role: form.role,
-        country: form.country.trim() || null,
         location: form.location.trim() || null,
         previous_team: form.previous_team.trim() || null,
-        category: form.category,
-        base_price: parseInt(form.base_price) || 100,
-        video_link: form.video_link.trim() || null,
         image_url,
-        payment_screenshot_url,
-        // @ts-ignore - Adding this if the column exists but types aren't updated
-        player_id: form.playerId.trim() || null,
       });
 
       if (error) throw error;
@@ -80,14 +63,20 @@ const RegisterPlayerPage = () => {
     }
   };
 
+  const resetForm = () => {
+    setSubmitted(false);
+    setForm({ name: "", phone: "", age: "", role: "Forward", location: "", previous_team: "" });
+    setImageFile(null);
+  };
+
   if (submitted) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="glass rounded-xl p-10 text-center max-w-md">
           <CheckCircle className="h-16 w-16 text-gold mx-auto mb-4" />
           <h1 className="text-3xl font-bold text-gold mb-2">Registration Complete!</h1>
-          <p className="text-muted-foreground">Your registration has been submitted. The admin will review and approve it.</p>
-          <Button onClick={() => { setSubmitted(false); setForm({ name: "", phone: "", age: "", role: "Forward", country: "", location: "", previous_team: "", category: "Gold", base_price: "100", video_link: "", playerId: "" }); setImageFile(null); setPaymentFile(null); }} className="mt-6 gradient-gold text-primary-foreground">
+          <p className="text-muted-foreground">Your registration has been submitted. The admin will review and approve it. Your MSL ID will be assigned upon approval.</p>
+          <Button onClick={resetForm} className="mt-6 gradient-gold text-primary-foreground">
             Register Another Player
           </Button>
         </div>
@@ -98,100 +87,72 @@ const RegisterPlayerPage = () => {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
-        <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-gold mb-1">Player Registration</h1>
-          <p className="text-muted-foreground text-sm">Fill out the form to register for the auction</p>
+        <div className="flex flex-col items-center mb-8">
+          <div className="w-20 h-20 mb-4 rounded-2xl bg-primary/10 p-4 border border-primary/20 flex items-center justify-center shadow-lg">
+             <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain" />
+          </div>
+          <h1 className="text-3xl font-display font-black text-white tracking-tighter uppercase mb-1">
+            PLAYER <span className="text-primary">REGISTRATION</span>
+          </h1>
+          <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">Mahi Super League 2026</p>
         </div>
 
         <div className="glass rounded-xl p-6">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
+
+            {/* Name */}
+            <div className="space-y-1.5">
+              <Label>Player Name <span className="text-destructive">*</span></Label>
+              <Input value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Full name" required maxLength={100} />
+            </div>
+
+            {/* Age & Phone in grid */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>Player ID (Optional)</Label>
-                <Input value={form.playerId} onChange={(e) => update("playerId", e.target.value)} placeholder="MSL001" maxLength={20} />
+                <Label>Age</Label>
+                <Input type="number" value={form.age} onChange={(e) => update("age", e.target.value)} placeholder="e.g. 24" min={10} max={60} />
               </div>
-
               <div className="space-y-1.5">
-                <Label>Full Name *</Label>
-                <Input value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="John Doe" required maxLength={100} />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label>Phone Number *</Label>
+                <Label>Contact Number <span className="text-destructive">*</span></Label>
                 <Input value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+91 98765 43210" required maxLength={20} />
               </div>
+            </div>
 
-              <div className="space-y-1.5">
-                <Label>Age</Label>
-                <Input type="number" value={form.age} onChange={(e) => update("age", e.target.value)} placeholder="25" min={10} max={60} />
+            {/* Playing Position */}
+            <div className="space-y-2">
+              <Label>Playing Position <span className="text-destructive">*</span></Label>
+              <div className="flex gap-2 flex-wrap">
+                {POSITIONS.map((pos) => (
+                  <button key={pos} type="button" onClick={() => update("role", pos)}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+                      form.role === pos ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:border-primary/50"
+                    }`}>
+                    {pos}
+                  </button>
+                ))}
               </div>
+            </div>
 
-              <div className="space-y-1.5">
-                <Label>Position *</Label>
-                <div className="flex flex-wrap gap-2">
-                  {ROLES.map((r) => (
-                    <button key={r} type="button" onClick={() => update("role", r)}
-                      className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-all ${form.role === r ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
-                      {r}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            {/* Location */}
+            <div className="space-y-1.5">
+              <Label>Location</Label>
+              <Input value={form.location} onChange={(e) => update("location", e.target.value)} placeholder="e.g. Mumbai, Maharashtra" maxLength={100} />
+            </div>
 
-              <div className="space-y-1.5">
-                <Label>Category</Label>
-                <div className="flex flex-wrap gap-2">
-                  {CATEGORIES.map((c) => (
-                    <button key={c} type="button" onClick={() => update("category", c)}
-                      className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-all ${form.category === c ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            {/* Last Season Team */}
+            <div className="space-y-1.5">
+              <Label>Last Season Team Name</Label>
+              <Input value={form.previous_team} onChange={(e) => update("previous_team", e.target.value)} placeholder="e.g. FC United" maxLength={100} />
+            </div>
 
-              <div className="space-y-1.5">
-                <Label>Country</Label>
-                <Input value={form.country} onChange={(e) => update("country", e.target.value)} placeholder="India" maxLength={50} />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label>Location</Label>
-                <Input value={form.location} onChange={(e) => update("location", e.target.value)} placeholder="Mumbai" maxLength={100} />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label>Previous Team</Label>
-                <Input value={form.previous_team} onChange={(e) => update("previous_team", e.target.value)} placeholder="FC United" maxLength={100} />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label>Base Price (₹L)</Label>
-                <Input type="number" value={form.base_price} onChange={(e) => update("base_price", e.target.value)} placeholder="100" min={10} />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label>Video Link</Label>
-                <Input value={form.video_link} onChange={(e) => update("video_link", e.target.value)} placeholder="https://youtube.com/..." maxLength={500} />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label>Player Photo</Label>
-                <label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border cursor-pointer hover:border-primary/50 transition-colors">
-                  <Upload className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground truncate">{imageFile?.name || "Choose file"}</span>
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => setImageFile(e.target.files?.[0] || null)} />
-                </label>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label>Payment Screenshot</Label>
-                <label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border cursor-pointer hover:border-primary/50 transition-colors">
-                  <Upload className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground truncate">{paymentFile?.name || "Choose file"}</span>
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => setPaymentFile(e.target.files?.[0] || null)} />
-                </label>
-              </div>
+            {/* Player Photo */}
+            <div className="space-y-1.5">
+              <Label>Player Photo</Label>
+              <label className="flex items-center gap-3 px-4 py-3 rounded-lg border border-border cursor-pointer hover:border-primary/50 transition-colors">
+                <Upload className="h-4 w-4 text-muted-foreground shrink-0" />
+                <span className="text-sm text-muted-foreground truncate">{imageFile?.name || "Click to upload photo"}</span>
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => setImageFile(e.target.files?.[0] || null)} />
+              </label>
             </div>
 
             <Button type="submit" className="w-full gradient-gold text-primary-foreground font-semibold mt-2" disabled={loading}>

@@ -1,12 +1,26 @@
 import { useAuctionStore } from "@/store/auctionStore";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, Check, ArrowLeft, Upload, FileSpreadsheet, LayoutGrid, List, RotateCcw, Edit2 } from "lucide-react";
-import { useState, useRef } from "react";
+import { Plus, Trash2, Check, ArrowLeft, Upload, FileSpreadsheet, LayoutGrid, List, RotateCcw, Edit2, Loader2, Eye, ChevronLeft, ChevronRight, X, Phone, Search } from "lucide-react";
+import { uploadImage } from "@/lib/upload";
+import { SafeImage } from "@/components/SafeImage";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { exportToPdf } from "@/lib/pdfExport";
 import PlayerSlide from "@/components/PlayerSlide";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type FormData = {
   playerId: string;
@@ -44,41 +58,55 @@ function mockStats(role: string) {
   return { pace: 85, shooting: 82, passing: 74, dribbling: 80, defending: 40, physical: 70 };
 }
 
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.readAsDataURL(file);
-  });
-}
 
 function PlayerForm({ 
   onSubmit, 
-  initialData 
+  initialData,
+  onDelete,
 }: { 
   onSubmit: (data: FormData) => void;
   initialData?: FormData | null;
+  onDelete?: () => void;
 }) {
   const [form, setForm] = useState<FormData>(initialData || emptyForm);
+  const [isUploading, setIsUploading] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
   const imageRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = async (file: File | undefined) => {
     if (!file) return;
-    const url = await fileToDataUrl(file);
-    setForm((f) => ({ ...f, image: url }));
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setForm((f) => ({ ...f, image: url }));
+    } catch (err) {
+      console.error("Upload failed", err);
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const validate = () => {
     const e: Partial<Record<keyof FormData, string>> = {};
     if (!form.name.trim()) e.name = "Player name is required";
-    if (!form.age.trim() || isNaN(Number(form.age)) || Number(form.age) <= 0) e.age = "Valid age is required";
+    const ageStr = form.age?.toString() || "";
+    if (!ageStr.trim() || isNaN(Number(ageStr)) || Number(ageStr) <= 0) e.age = "Valid age is required";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
   const handleSubmit = () => {
-    if (validate()) onSubmit(form);
+    if (validate()) {
+      if (initialData) {
+        // Show confirmation for edits
+        setShowConfirm(true);
+      } else {
+        onSubmit(form);
+      }
+    }
   };
 
   return (
@@ -98,20 +126,6 @@ function PlayerForm({
       </div>
 
       <div className="bg-card border border-border border-t-0 p-6 space-y-6">
-        {/* Player ID */}
-        <div>
-          <label className="text-sm font-medium text-foreground mb-1.5 block">
-            Player ID <span className="text-destructive">*</span>
-          </label>
-          <Input
-            placeholder="e.g. MSL001"
-            value={form.playerId}
-            onChange={(e) => setForm({ ...form, playerId: e.target.value })}
-            className="border-0 border-b-2 border-muted rounded-none bg-transparent px-0 focus-visible:ring-0 focus-visible:border-primary text-base"
-          />
-          {errors.playerId && <p className="text-destructive text-xs mt-1">{errors.playerId}</p>}
-        </div>
-
         {/* Name */}
         <div>
           <label className="text-sm font-medium text-foreground mb-1.5 block">
@@ -212,7 +226,7 @@ function PlayerForm({
           {form.image ? (
             <div className="flex items-center gap-4">
               <div className="relative w-24 h-24 rounded-xl overflow-hidden border border-border">
-                <img src={form.image} alt="Player" className="w-full h-full object-cover" />
+                <SafeImage src={form.image} alt="Player" className="w-full h-full object-cover" />
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, image: "" })}
@@ -236,11 +250,69 @@ function PlayerForm({
         </div>
       </div>
 
-      <div className="bg-card border border-border border-t-0 rounded-b-xl p-4 flex justify-end">
+      <div className="bg-card border border-border border-t-0 rounded-b-xl p-4 flex justify-between items-center">
+        {/* Delete button — only in edit mode */}
+        {initialData && onDelete ? (
+          <Button
+            variant="outline"
+            onClick={() => setShowDeleteConfirm(true)}
+            className="gap-2 border-destructive/40 text-destructive hover:bg-destructive/10"
+          >
+            <Trash2 size={15} /> Delete Player
+          </Button>
+        ) : <div />}
         <Button onClick={handleSubmit} className="gap-2">
           <Check size={16} /> {initialData ? "Save Changes" : "Register Player"}
         </Button>
       </div>
+
+      {/* Edit confirmation dialog */}
+
+      <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
+        <AlertDialogContent className="max-w-md text-center">
+          <AlertDialogHeader className="flex flex-col items-center gap-2">
+            <div className="w-14 h-14 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-2">
+              <Check size={28} />
+            </div>
+            <AlertDialogTitle className="text-xl font-display">Confirm Update?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You are about to save changes to <span className="font-bold text-foreground">{form.name}</span>. This will update the player's details in the system.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row justify-center gap-3 sm:justify-center">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { setShowConfirm(false); onSubmit(form); }}
+              className="bg-primary text-black font-bold hover:bg-primary/90"
+            >
+              Yes, Save Changes
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {/* Delete confirmation dialog */}
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent className="max-w-md text-center">
+          <AlertDialogHeader className="flex flex-col items-center gap-2">
+            <div className="w-14 h-14 bg-destructive/10 text-destructive rounded-full flex items-center justify-center mb-2">
+              <Trash2 size={26} />
+            </div>
+            <AlertDialogTitle className="text-xl font-display">Delete Player?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You are about to permanently delete <span className="font-bold text-foreground">{form.name}</span>. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row justify-center gap-3 sm:justify-center">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { setShowDeleteConfirm(false); onDelete?.(); }}
+              className="bg-destructive text-destructive-foreground font-bold hover:bg-destructive/90"
+            >
+              Yes, Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -261,7 +333,7 @@ function SubmissionPreview({ data, onDone, onAnother }: { data: FormData; onDone
       <div className="bg-card border border-border border-t-0 p-6 space-y-4">
         {data.image && (
           <div className="flex justify-center mb-2">
-            <img src={data.image} alt={data.name} className="w-24 h-24 rounded-full object-cover border-2 border-primary" />
+            <SafeImage src={data.image} alt={data.name} className="w-24 h-24 rounded-full object-cover border-2 border-primary" />
           </div>
         )}
         <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Summary</h3>
@@ -290,10 +362,51 @@ function SubmissionPreview({ data, onDone, onAnother }: { data: FormData; onDone
   );
 }
 
+const convertDriveLink = (url: string) => {
+  if (!url.includes("drive.google.com")) return url;
+  try {
+    const fileId = url.match(/[-\w]{25,}/);
+    if (fileId) return `https://docs.google.com/uc?export=view&id=${fileId[0]}`;
+  } catch (e) {
+    console.warn("Failed to parse Google Drive link", url);
+  }
+  return url;
+};
+
+async function ingestRemoteImage(url: string): Promise<string> {
+  if (!url || !url.startsWith("http")) return "";
+  const directUrl = convertDriveLink(url);
+  try {
+    const response = await fetch(directUrl);
+    if (!response.ok) throw new Error("Fetch failed");
+    const blob = await response.blob();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        const dataUrl = reader.result as string;
+        try {
+          const { saveLocalImage } = await import("@/lib/imageStorage");
+          const localUrl = await saveLocalImage(dataUrl);
+          resolve(localUrl);
+        } catch (e) {
+          reject(e);
+        }
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  } catch (err) {
+    console.warn("Image ingestion failed for:", url, err);
+    return directUrl; // Fallback to direct link
+  }
+}
+
 function CsvImport({ onDone }: { onDone: () => void }) {
   const { addPlayer } = useAuctionStore();
   const [parsed, setParsed] = useState<FormData[]>([]);
   const [imported, setImported] = useState(false);
+  const [ingesting, setIngesting] = useState(false);
+  const [ingestProgress, setIngestProgress] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const handleFile = (file: File | undefined) => {
@@ -311,20 +424,21 @@ function CsvImport({ onDone }: { onDone: () => void }) {
       const phoneIdx = headers.findIndex((h) => h.includes("phone") || h.includes("contact") || h.includes("mobile"));
       const locIdx = headers.findIndex((h) => h.includes("location") || h.includes("city"));
       const prevIdx = headers.findIndex((h) => h.includes("previous") || h.includes("team"));
+      const imgIdx = headers.findIndex((h) => h.includes("image") || h.includes("photo") || h.includes("link") || h.includes("url"));
 
       const rows: FormData[] = [];
       for (let i = 1; i < lines.length; i++) {
         const cols = lines[i].split(",").map((c) => c.trim());
         if (!cols[nameIdx]) continue;
         rows.push({
-          playerId: cols[pidIdx] || `MSL${String(100+i)}`,
+          playerId: cols[pidIdx] || `MSL26${String(i).padStart(3, '0')}`,
           name: cols[nameIdx] || "",
           age: cols[ageIdx] || "",
           role: cols[posIdx] || "Forward",
           phone: cols[phoneIdx] || "",
-          location: cols[locIdx] || "",
-          previousTeam: cols[prevIdx] || "",
-          image: "",
+          location: cols[cols.length > locIdx ? locIdx : -1] || "",
+          previousTeam: cols[cols.length > prevIdx ? prevIdx : -1] || "",
+          image: cols[imgIdx] || "",
         });
       }
       setParsed(rows);
@@ -332,8 +446,17 @@ function CsvImport({ onDone }: { onDone: () => void }) {
     reader.readAsText(file);
   };
 
-  const confirmImport = () => {
-    parsed.forEach((p) => {
+  const confirmImport = async () => {
+    setIngesting(true);
+    for (let i = 0; i < parsed.length; i++) {
+      const p = parsed[i];
+      setIngestProgress(Math.round(((i + 1) / parsed.length) * 100));
+      
+      let localImage = p.image;
+      if (p.image && p.image.startsWith("http")) {
+        localImage = await ingestRemoteImage(p.image);
+      }
+
       addPlayer({
         playerId: p.playerId,
         name: p.name,
@@ -346,11 +469,12 @@ function CsvImport({ onDone }: { onDone: () => void }) {
         location: p.location,
         phone: p.phone,
         previousTeam: p.previousTeam,
-        image: `https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=400&h=500&fit=crop`,
+        image: localImage || `https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=400&h=500&fit=crop`,
         paymentScreenshot: "",
         stats: mockStats(p.role),
       });
-    });
+    }
+    setIngesting(false);
     setImported(true);
   };
 
@@ -365,41 +489,65 @@ function CsvImport({ onDone }: { onDone: () => void }) {
           </p>
         </div>
       </div>
-
       {imported ? (
         <div className="bg-card border border-border border-t-0 rounded-b-xl p-6 text-center">
           <div className="w-14 h-14 rounded-full bg-[hsl(var(--success))]/10 text-[hsl(var(--success))] flex items-center justify-center mx-auto mb-3">
             <Check size={28} />
           </div>
           <h2 className="text-xl font-display font-bold mb-1">{parsed.length} players imported!</h2>
-          <p className="text-muted-foreground text-sm mb-4">All players have been added to the pool</p>
+          <p className="text-muted-foreground text-sm mb-4">All players and their images are now offline-ready.</p>
           <Button onClick={onDone}>View All Players</Button>
+        </div>
+      ) : ingesting ? (
+        <div className="bg-card border border-border border-t-0 rounded-b-xl p-6 text-center">
+          <Loader2 className="animate-spin mx-auto mb-4 text-primary" size={40} />
+          <h2 className="text-xl font-display font-bold mb-1">Ingesting Images...</h2>
+          <p className="text-muted-foreground text-sm mb-4">Converting remote links for offline use ({ingestProgress}%)</p>
+          <div className="w-full bg-muted rounded-full h-2 overflow-hidden max-w-xs mx-auto">
+            <div 
+              className="bg-primary h-full transition-all duration-300" 
+              style={{ width: `${ingestProgress}%` }}
+            />
+          </div>
         </div>
       ) : parsed.length > 0 ? (
         <>
-          <div className="bg-card border border-border border-t-0 p-6 max-h-80 overflow-y-auto">
-            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
-              Preview ({parsed.length} players)
-            </h3>
-            <div className="space-y-2">
-              {parsed.map((p, i) => (
-                <div key={i} className="flex items-center gap-3 py-2 border-b border-border last:border-0">
-                  <div className="flex-1">
-                    <span className="text-sm font-medium text-foreground">{p.name}</span>
-                    <span className="text-xs text-muted-foreground ml-2">
-                      {p.role} · {p.phone || "No Phone"} · {p.age ? `${p.age} yrs` : "—"} · {p.location || "N/A"}
-                    </span>
-                  </div>
-                  <span className="text-xs text-muted-foreground">{p.previousTeam || "—"}</span>
-                </div>
-              ))}
-            </div>
+          <div className="bg-card border border-border border-y-0 p-4 max-h-[400px] overflow-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>ID</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Image Link</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {parsed.map((p, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell className="font-mono text-[10px]">{p.playerId}</TableCell>
+                    <TableCell className="font-bold">{p.name}</TableCell>
+                    <TableCell>{p.role}</TableCell>
+                    <TableCell className="text-[10px] truncate max-w-[100px] text-muted-foreground">
+                      {p.image || "No Link"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
-          <div className="bg-card border border-border border-t-0 rounded-b-xl p-4 flex justify-between">
-            <Button variant="ghost" onClick={() => setParsed([])}>Cancel</Button>
-            <Button onClick={confirmImport} className="gap-2">
-              <Check size={16} /> Import {parsed.length} Players
-            </Button>
+          <div className="bg-card border border-border border-t-0 rounded-b-xl p-6 flex flex-col gap-4">
+            <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-xs text-primary flex gap-3">
+              <Upload size={16} className="shrink-0" />
+              <p>
+                <strong>Offline Sync:</strong> We will download and store all images from links locally. 
+                This requires internet access for this one-time import.
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <Button variant="outline" className="flex-1" onClick={() => setParsed([])}>Reset</Button>
+              <Button className="flex-[2] glow-gold" onClick={confirmImport}>Confirm & Sync {parsed.length} Players</Button>
+            </div>
           </div>
         </>
       ) : (
@@ -460,12 +608,12 @@ function PlayerTable({ players, onRemove, onSelect }: { players: any[], onRemove
                 </span>
               </TableCell>
               <TableCell className="text-right font-display font-bold text-primary">
-                {p.soldPrice ? `₹${p.soldPrice}L` : `₹${p.basePrice}L`}
+                {p.soldPrice ? `₹${p.soldPrice}` : `₹${p.basePrice}`}
               </TableCell>
               <TableCell className="text-right">
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
+                <Button
+                  variant="ghost"
+                  size="icon"
                   className="h-8 w-8 text-muted-foreground/30 hover:text-destructive hover:bg-destructive/10 transition-colors opacity-0 group-hover:opacity-100"
                   onClick={(e) => { e.stopPropagation(); onRemove(p.id); }}
                 >
@@ -480,15 +628,148 @@ function PlayerTable({ players, onRemove, onSelect }: { players: any[], onRemove
   );
 }
 
+function PlayerGallery({ players, onClose }: { players: any[]; onClose: () => void }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const next = () => setCurrentIndex((prev) => (prev + 1) % players.length);
+  const prev = () => setCurrentIndex((prev) => (prev - 1 + players.length) % players.length);
+
+  const handleExportPdf = async () => {
+    setIsExporting(true);
+    try {
+      // We give the hidden elements unique IDs
+      const ids = players.map(p => `pdf-player-${p.id}`);
+      const fileName = `MSL-PLAYER-PROFILES-${new Date().toISOString().slice(0, 10)}.pdf`;
+      await exportToPdf(ids, fileName, "landscape");
+      toast.success("PDF exported successfully!");
+    } catch (err) {
+      console.error("PDF export failed", err);
+      toast.error("Failed to export PDF");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowLeft") prev();
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  if (players.length === 0) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] bg-black flex items-center justify-center">
+      <div className="absolute top-6 left-8 z-[110] flex items-center gap-4">
+        <div className="bg-primary/20 text-primary px-3 py-1 rounded-full border border-primary/30 backdrop-blur-md">
+          <span className="text-xs font-black uppercase tracking-widest">Player Previewer</span>
+        </div>
+        <span className="text-white/40 text-sm font-mono">
+          {currentIndex + 1} / {players.length}
+        </span>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          disabled={isExporting}
+          onClick={handleExportPdf}
+          className="ml-4 h-8 gap-2 bg-white/5 border-white/10 hover:bg-white/10 text-white"
+        >
+          {isExporting ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />}
+          {isExporting ? "Generating PDF..." : "Export All PDF"}
+        </Button>
+      </div>
+
+      <button
+        onClick={onClose}
+        className="absolute top-6 right-8 z-[110] w-12 h-12 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white transition-colors group"
+      >
+        <X size={24} className="group-hover:rotate-90 transition-transform duration-300" />
+      </button>
+
+      {/* Navigation controls */}
+      <button
+        onClick={prev}
+        className="absolute left-8 z-[110] w-14 h-14 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white transition-all hover:scale-110 active:scale-95 shadow-2xl backdrop-blur-sm"
+      >
+        <ChevronLeft size={32} />
+      </button>
+
+      <button
+        onClick={next}
+        className="absolute right-8 z-[110] w-14 h-14 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white transition-all hover:scale-110 active:scale-95 shadow-2xl backdrop-blur-sm"
+      >
+        <ChevronRight size={32} />
+      </button>
+
+      <div className="w-full h-full">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={players[currentIndex].id}
+            initial={{ opacity: 0, scale: 0.9, rotateY: 45 }}
+            animate={{ opacity: 1, scale: 1, rotateY: 0 }}
+            exit={{ opacity: 0, scale: 1.1, rotateY: -45 }}
+            transition={{ type: "spring", damping: 20, stiffness: 100 }}
+            className="w-full h-full"
+          >
+            <PlayerSlide 
+              player={players[currentIndex]} 
+              previewMode={true} 
+              showContact={true}
+            />
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Footer shortcut help */}
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[110] flex gap-6 text-[10px] font-black uppercase tracking-[0.3em] text-white/30 pointer-events-none">
+        <div className="flex items-center gap-2">
+          <span className="border border-white/20 px-1.5 py-0.5 rounded">←</span>
+          <span>Previous</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="border border-white/20 px-1.5 py-0.5 rounded">→</span>
+          <span>Next</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="border border-white/20 px-1.5 py-0.5 rounded">ESC</span>
+          <span>Close</span>
+        </div>
+      </div>
+
+      {/* Hidden container for PDF generation */}
+      <div className="fixed -left-[5000px] top-0">
+        {players.map(p => (
+           <div key={p.id} id={`pdf-player-${p.id}`} className="w-[1280px] bg-black overflow-visible">
+              <PlayerSlide player={p} previewMode={true} showContact={true} />
+           </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function PlayersPage() {
   const { players, teams, addPlayer, updatePlayer, removePlayer, restoreDefaults } = useAuctionStore();
-  const [view, setView] = useState<"list" | "form" | "preview" | "csv">("list");
+  const [view, setView] = useState<"list" | "form" | "preview" | "csv" | "gallery">("list");
   const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
-  
+
   // State for tracking the player currently being edited
   const [editingPlayer, setEditingPlayer] = useState<any | null>(null);
   const [lastSubmission, setLastSubmission] = useState<FormData | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredPlayers = players.filter(p => 
+    p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    p.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (p.playerId && p.playerId.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
 
   const selectedPlayer = players.find(p => p.id === selectedPlayerId);
   const winningTeam = selectedPlayer?.soldTo ? teams.find(t => t.id === selectedPlayer.soldTo) : undefined;
@@ -505,6 +786,7 @@ export default function PlayersPage() {
         previousTeam: data.previousTeam,
         image: data.image || editingPlayer.image,
       });
+      toast.success(`${data.name}'s details updated successfully!`);
     } else {
       addPlayer({
         playerId: data.playerId,
@@ -536,7 +818,15 @@ export default function PlayersPage() {
         }}>
           <ArrowLeft size={16} /> Back to Players
         </Button>
-        <PlayerForm initialData={editingPlayer} onSubmit={handleSubmit} />
+        <PlayerForm
+          initialData={editingPlayer}
+          onSubmit={handleSubmit}
+          onDelete={editingPlayer ? () => {
+            removePlayer(editingPlayer.id);
+            setEditingPlayer(null);
+            setView("list");
+          } : undefined}
+        />
       </div>
     );
   }
@@ -564,14 +854,29 @@ export default function PlayersPage() {
     );
   }
 
+  if (view === "gallery") {
+    return <PlayerGallery players={filteredPlayers} onClose={() => setView("list")} />;
+  }
+
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-display font-bold">Players</h1>
-          <p className="text-muted-foreground mt-1">{players.length} players in the pool</p>
+          <p className="text-muted-foreground mt-1">
+            {searchQuery ? `${filteredPlayers.length} matches found` : `${players.length} players in the pool`}
+          </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-3 items-center">
+          <div className="relative group mr-2">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" size={16} />
+            <Input
+              placeholder="Search players..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 h-10 w-64 bg-muted/40 border-border/50 focus:bg-muted/60 focus:border-primary/50 transition-all rounded-xl"
+            />
+          </div>
           <div className="flex bg-muted rounded-lg p-1 mr-2">
             <Button
               variant={viewMode === "card" ? "secondary" : "ghost"}
@@ -596,7 +901,13 @@ export default function PlayersPage() {
           <Button variant="outline" className="gap-2" onClick={() => setView("csv")}>
             <FileSpreadsheet size={16} /> CSV Import
           </Button>
-          <Button className="gap-2" onClick={() => setView("form")}>
+          <Button variant="outline" className="gap-2 border-primary/30 text-primary hover:bg-primary/5 shadow-[0_0_15px_rgba(var(--primary-rgb),0.1)]" onClick={() => setView("gallery")}>
+            <Eye size={16} /> Preview Gallery
+          </Button>
+          <Button className="gap-2" onClick={() => {
+            setEditingPlayer(null);
+            setView("form");
+          }}>
             <Plus size={16} /> Add Player
           </Button>
         </div>
@@ -610,10 +921,10 @@ export default function PlayersPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
           >
-            <PlayerTable 
-              players={players} 
-              onRemove={removePlayer} 
-              onSelect={(p) => setSelectedPlayerId(p.id)} 
+            <PlayerTable
+              players={filteredPlayers}
+              onRemove={removePlayer}
+              onSelect={(p) => setSelectedPlayerId(p.id)}
             />
           </motion.div>
         ) : (
@@ -624,7 +935,7 @@ export default function PlayersPage() {
             exit={{ opacity: 0 }}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
           >
-            {players.map((p, i) => (
+            {filteredPlayers.map((p, i) => (
               <motion.div
                 key={p.id}
                 layoutId={p.id}
@@ -635,7 +946,7 @@ export default function PlayersPage() {
                 onClick={() => setSelectedPlayerId(p.id)}
               >
                 <div className="h-48 overflow-hidden relative">
-                <img
+                <SafeImage
                   src={p.image}
                   alt={p.name}
                   className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
@@ -653,12 +964,6 @@ export default function PlayersPage() {
                     {p.status ? p.status.toUpperCase() : "UNSOLD"}
                   </span>
                 </div>
-                <button
-                  onClick={() => removePlayer(p.id)}
-                  className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity bg-destructive/80 p-1.5 rounded-lg"
-                >
-                  <Trash2 size={14} />
-                </button>
               </div>
               <div className="p-4">
                 <div className="flex items-center justify-between mb-1">
@@ -674,7 +979,7 @@ export default function PlayersPage() {
                   {p.previousTeam ? ` · ex-${p.previousTeam}` : ""}
                 </p>
                 {p.soldPrice && (
-                  <p className="text-xs text-[hsl(var(--success))] mt-2 font-medium">Sold for ₹{p.soldPrice}L</p>
+                  <p className="text-xs text-[hsl(var(--success))] mt-2 font-medium">Sold for ₹{p.soldPrice}</p>
                 )}
               </div>
             </motion.div>
@@ -714,12 +1019,12 @@ export default function PlayersPage() {
                 <div className="w-full grid grid-cols-2 gap-3 mt-auto">
                     <div className="bg-background rounded-xl p-3 border border-border text-center shadow-sm">
                        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-wider mb-1">Base Price</p>
-                       <p className="text-lg font-bold text-foreground">₹{selectedPlayer.basePrice}L</p>
+                       <p className="text-lg font-bold text-foreground">₹{selectedPlayer.basePrice}</p>
                     </div>
                     {selectedPlayer.soldPrice && (
                        <div className="bg-success/10 rounded-xl p-3 border border-success/20 text-center shadow-sm">
                          <p className="text-[10px] text-success uppercase font-black tracking-wider mb-1">Sold Price</p>
-                         <p className="text-lg font-bold text-success">₹{selectedPlayer.soldPrice}L</p>
+                         <p className="text-lg font-bold text-success">₹{selectedPlayer.soldPrice}</p>
                        </div>
                     )}
                 </div>
@@ -736,10 +1041,21 @@ export default function PlayersPage() {
                        className="gap-2"
                        onClick={() => {
                          // Close modal, open form, and set initial edit data
-                         setEditingPlayer(selectedPlayer);
-                         setView("form");
-                         setSelectedPlayerId(null);
-                       }}
+                         // Map Player to FormData
+                          setEditingPlayer({
+                            id: selectedPlayer.id,
+                            playerId: selectedPlayer.playerId,
+                            name: selectedPlayer.name,
+                            age: (selectedPlayer.age || "").toString(),
+                            role: selectedPlayer.role,
+                            location: selectedPlayer.location,
+                            previousTeam: selectedPlayer.previousTeam,
+                            image: selectedPlayer.image,
+                            phone: selectedPlayer.phone || "",
+                          });
+                          setView("form");
+                          setSelectedPlayerId(null);
+                        }}
                      >
                        <Edit2 size={14} /> Edit Details
                      </Button>
@@ -758,10 +1074,6 @@ export default function PlayersPage() {
                           <p className="font-medium text-foreground text-sm">{selectedPlayer.age || "—"}</p>
                         </div>
                         <div>
-                          <p className="text-[10px] font-black text-muted-foreground/70 mb-1 uppercase tracking-widest">Country</p>
-                          <p className="font-medium text-foreground text-sm">{selectedPlayer.country || "—"}</p>
-                        </div>
-                        <div>
                           <p className="text-[10px] font-black text-muted-foreground/70 mb-1 uppercase tracking-widest">Location</p>
                           <p className="font-medium text-foreground text-sm">{selectedPlayer.location || "—"}</p>
                         </div>
@@ -772,10 +1084,6 @@ export default function PlayersPage() {
                   <div className="mb-8">
                      <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest border-b border-border pb-2 mb-5">Sport Details</h3>
                      <div className="grid grid-cols-2 gap-y-6 gap-x-4">
-                        <div>
-                          <p className="text-[10px] font-black text-muted-foreground/70 mb-1 uppercase tracking-widest">Category</p>
-                          <p className="font-medium text-foreground text-sm">{selectedPlayer.category || "—"}</p>
-                        </div>
                         <div>
                           <p className="text-[10px] font-black text-muted-foreground/70 mb-1 uppercase tracking-widest">Jersey Number</p>
                           <p className="font-medium text-foreground text-sm">{selectedPlayer.number || "—"}</p>
@@ -816,7 +1124,7 @@ export default function PlayersPage() {
                        <h3 className="text-xs font-black text-success uppercase tracking-widest border-b border-success/20 pb-2 mb-5">Auction Result</h3>
                        <div className="bg-success/5 border border-success/20 rounded-2xl p-5 flex items-center gap-5 shadow-sm">
                           <div className="w-14 h-14 rounded-full bg-background flex items-center justify-center text-3xl shadow-inner border border-border shrink-0">
-                             {winningTeam.logo}
+                             <SafeImage src={winningTeam.logo} alt={winningTeam.name} className="w-full h-full object-contain" />
                           </div>
                           <div>
                             <p className="text-[10px] text-success/80 font-black uppercase tracking-widest mb-1">Purchased By</p>
@@ -824,7 +1132,7 @@ export default function PlayersPage() {
                           </div>
                           <div className="ml-auto text-right">
                              <p className="text-[10px] text-success/80 font-black uppercase tracking-widest mb-1">Amount</p>
-                             <p className="font-display font-black text-2xl text-success leading-none">₹{selectedPlayer.soldPrice}L</p>
+                             <p className="font-display font-black text-2xl text-success leading-none">₹{selectedPlayer.soldPrice}</p>
                           </div>
                        </div>
                     </div>

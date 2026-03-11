@@ -2,6 +2,7 @@ import { useAuctionStore } from "@/store/auctionStore";
 import { AnimatePresence, motion } from "framer-motion";
 import { Users, Eye } from "lucide-react";
 import PlayerSlide from "@/components/PlayerSlide";
+import { SafeImage } from "@/components/SafeImage";
 import { useCallback, useState, useEffect } from "react";
 
 export default function SpectatorPage() {
@@ -130,7 +131,7 @@ export default function SpectatorPage() {
                       </span>
                     )}
                   </div>
-                  <span className="text-primary font-display font-bold">₹{b.amount}L</span>
+                  <span className="text-primary font-display font-bold">₹{b.amount}</span>
                 </motion.div>
               ))
             )}
@@ -142,9 +143,11 @@ export default function SpectatorPage() {
             <div className="space-y-2">
               {teams.map((t) => (
                 <div key={t.id} className="flex items-center gap-2 text-xs">
-                  <span>{t.logo}</span>
+                  <div className="w-5 h-5 rounded bg-muted/50 flex items-center justify-center p-0.5 overflow-hidden shrink-0">
+                    <SafeImage src={t.logo} alt={t.name} className="w-full h-full object-contain" />
+                  </div>
                   <span className="flex-1 text-muted-foreground truncate">{t.name}</span>
-                  <span className="font-display font-semibold">₹{t.remainingPurse}L</span>
+                  <span className="font-display font-semibold">₹{t.remainingPurse}</span>
                 </div>
               ))}
             </div>

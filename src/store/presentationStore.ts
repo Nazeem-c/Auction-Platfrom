@@ -18,7 +18,13 @@ export type SlideType =
   | "leaderboard"
   | "countdown"
   | "custom-image"
-  | "video";
+  | "video"
+  | "squad-presentation"
+  | "pool-generation"
+  | "fixtures"
+  | "standings"
+  | "thank-you"
+  | "fixture-reveal";
 
 export interface PresentationSlide {
   type: SlideType;
@@ -29,6 +35,15 @@ export interface PresentationSlide {
   imageUrl?: string; // for custom image
   videoUrl?: string; // for video slide
   countdownTo?: number; // timestamp for countdown
+  revealIndex?: number; // for step-by-step reveals (fixtures)
+  poolData?: {
+    unassigned: string[];
+    poolA: string[];
+    poolB: string[];
+    isSpinning: boolean;
+    spinningTeamId: string | null;
+    targetPool: 'A' | 'B' | null;
+  };
 }
 
 interface PresentationStore {

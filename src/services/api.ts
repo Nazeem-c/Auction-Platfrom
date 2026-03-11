@@ -1,4 +1,4 @@
-import { Player, Team, AuctionState, SaleRecord } from '../types/auction';
+import { Player, Team, AuctionState, SaleRecord, GlobalSettings } from '../types/auction';
 
 // Provide a flexible base URL handling
 const API_URL = 'http://localhost:3001';
@@ -42,6 +42,17 @@ export const api = {
     });
     return res.json();
   },
+  addTeam: async (data: Omit<Team, "id"> & { id: string }): Promise<Team> => {
+    const res = await fetch(`${API_URL}/teams`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+  deleteTeam: async (id: string): Promise<void> => {
+    await fetch(`${API_URL}/teams/${id}`, { method: 'DELETE' });
+  },
 
   // --- Auction State ---
   getAuctionState: async (): Promise<AuctionState> => {
@@ -73,5 +84,74 @@ export const api = {
   },
   deleteSaleRecord: async (id: string): Promise<void> => {
     await fetch(`${API_URL}/saleHistory/${id}`, { method: 'DELETE' });
+  },
+
+  // --- Global Settings ---
+  getSettings: async (): Promise<any> => {
+    const res = await fetch(`${API_URL}/settings`);
+    return res.json();
+  },
+  updateSettings: async (data: any): Promise<any> => {
+    const res = await fetch(`${API_URL}/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+  
+  // --- Tournament ---
+  getPools: async (): Promise<any> => {
+    const res = await fetch(`${API_URL}/pools/active`);
+    return res.json();
+  },
+  updatePools: async (data: any): Promise<any> => {
+    const res = await fetch(`${API_URL}/pools/active`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+  getFixtures: async (): Promise<any[]> => {
+    const res = await fetch(`${API_URL}/fixtures`);
+    return res.json();
+  },
+  addFixture: async (data: any): Promise<any> => {
+    const res = await fetch(`${API_URL}/fixtures`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+  updateFixture: async (id: string, data: any): Promise<any> => {
+    const res = await fetch(`${API_URL}/fixtures/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+  getStandings: async (): Promise<any[]> => {
+    const res = await fetch(`${API_URL}/standings`);
+    return res.json();
+  },
+  updateStanding: async (id: string, data: any): Promise<any> => {
+    const res = await fetch(`${API_URL}/standings/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+  addStanding: async (data: any): Promise<any> => {
+    const res = await fetch(`${API_URL}/standings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
   }
 };
+

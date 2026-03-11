@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { Player, Team, AuctionState, SaleRecord, BidEntry } from "@/types/auction";
+import { Player, Team, AuctionState, SaleRecord, BidEntry, GlobalSettings } from "@/types/auction";
+
 import { api } from "@/services/api";
 import { mockPlayers, mockTeams } from "@/data/mockData";
 import { usePresentationStore } from "./presentationStore";
@@ -25,7 +26,7 @@ function applyIncomingState(payload: any) {
     state.players = state.players.map((p: Player) => {
       if (!p.playerId) {
         const mockMatch = mockPlayers.find(m => m.id === p.id);
-        return { ...p, playerId: mockMatch?.playerId || `MSL${Math.floor(Math.random() * 900) + 100}` };
+        return { ...p, playerId: mockMatch?.playerId || `MSL26${String(Math.floor(Math.random() * 900) + 100)}` };
       }
       return p;
     });
@@ -100,16 +101,19 @@ interface AuctionStore {
   teams: Team[];
   auction: AuctionState;
   saleHistory: SaleRecord[];
+  settings: GlobalSettings;
   
   // DB actions
-  hydrateStore: (players: Player[], teams: Team[]) => void;
+  hydrateStore: (players: Player[], teams: Team[], settings: GlobalSettings) => void;
   
   // Player actions
   addPlayer: (p: Omit<Player, "id" | "status" | "soldPrice" | "soldTo">) => void;
   updatePlayer: (id: string, p: Partial<Player>) => void;
   removePlayer: (id: string) => void;
   // Team actions
-  addTeam: (t: Omit<Team, "id" | "players" | "bidHistory" | "remainingPurse">) => void;
+  addTeam: (t: Omit<Team, "id" | "teamId" | "players" | "bidHistory" | "remainingPurse" | "purse"> & { purse?: number }) => void;
+  updateTeam: (id: string, t: Partial<Team>) => void;
+  removeTeam: (id: string) => void;
   // Auction actions
   startAuction: () => void;
   nextPlayer: () => void;
@@ -123,15 +127,23 @@ interface AuctionStore {
   resetAuction: () => void;
   restoreDefaults: () => void;
   toggleRules: (show?: boolean) => void;
+
+  updateSettings: (newSettings: Partial<GlobalSettings>) => void;
 }
 
-export const MIN_PLAYERS = 10;
-export const BASE_PRICE = 100;
+// Removed static MIN_PLAYERS and BASE_PRICE constants
 
 export const useAuctionStore = create<AuctionStore>((set, get) => ({
   players: [],
   teams: [],
   saleHistory: [],
+  settings: {
+    id: "global",
+    defaultBasePrice: 100,
+    bidIncrement: 100,
+    maxPlayersPerTeam: 9,
+    defaultTeamPurse: 5000
+  },
   auction: {
     currentPlayerId: null,
     status: "idle",
@@ -143,8 +155,8 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     showRules: false,
   },
 
-  hydrateStore: (players, teams) => 
-    set({ players, teams }),
+  hydrateStore: (players, teams, settings) => 
+    set({ players, teams, settings }),
 
   addPlayer: (p: Omit<Player, "id" | "status" | "soldPrice" | "soldTo">) => {
     set((s) => ({
@@ -179,15 +191,53 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     api.updatePlayer(id, updates).catch(console.error);
   },
 
-  removePlayer: (id) =>
-    set((s) => ({ players: s.players.filter((p) => p.id !== id) })),
+  removePlayer: (id) => {
+    set((s) => ({ players: s.players.filter((p) => p.id !== id) }));
+    api.deletePlayer(id).catch(console.error);
+  },
 
   addTeam: (t) => {
+    const { teams, settings } = get();
+    // Auto-generate teamId (e.g., T01, T02...)
+    const lastTeam = [...teams].sort((a, b) => b.teamId.localeCompare(a.teamId))[0];
+    const nextNum = lastTeam ? parseInt(lastTeam.teamId.replace('T', '')) + 1 : 1;
+    const teamId = `T${String(nextNum).padStart(2, '0')}`;
+    const purse = t.purse || settings.defaultTeamPurse;
+
+    const newTeam: Team = {
+      ...t,
+      id: `t${Date.now()}`,
+      teamId,
+      purse,
+      remainingPurse: purse,
+      players: [],
+      bidHistory: [],
+      // Ensure color and logo have defaults if not provided (though form should handle this)
+      color: t.color || "210 90% 55%",
+      logo: t.logo || "⚡",
+      managerName: t.managerName || "",
+      iconPlayerName: t.iconPlayerName || "",
+      iconPlayerPhoto: t.iconPlayerPhoto || "",
+    };
+
     set((s) => ({
-      teams: [...s.teams, { ...t, id: `t${Date.now()}`, players: [], bidHistory: [], remainingPurse: t.purse }],
+      teams: [...s.teams, newTeam],
     }));
-    const newTeam = get().teams[get().teams.length - 1];
     api.addTeam(newTeam).catch(console.error);
+  },
+
+  updateTeam: (id, updates) => {
+    set((s) => ({
+      teams: s.teams.map((t) => (t.id === id ? { ...t, ...updates } : t)),
+    }));
+    api.updateTeam(id, updates).catch(console.error);
+  },
+
+  removeTeam: (id) => {
+    set((s) => ({
+      teams: s.teams.filter((t) => t.id !== id),
+    }));
+    api.deleteTeam(id).catch(console.error);
   },
 
   startAuction: () => {
@@ -205,7 +255,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         shuffledOrder: shuffled,
         currentIndex: 0,
         currentPlayerId: firstId,
-        currentBid: player?.basePrice || 100,
+        currentBid: s.settings.defaultBasePrice,
         currentBidderId: null,
         bidHistory: [],
       },
@@ -250,7 +300,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
             shuffledOrder: newShuffled,
             currentIndex: 0,
             currentPlayerId: firstId,
-            currentBid: newPlayer?.basePrice || 100,
+            currentBid: s.settings.defaultBasePrice,
             currentBidderId: null,
             bidHistory: [],
           },
@@ -287,7 +337,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         ...s.auction,
         currentIndex: idx,
         currentPlayerId: nextId,
-        currentBid: player?.basePrice || 100,
+        currentBid: s.settings.defaultBasePrice,
         currentBidderId: null,
         bidHistory: [],
       },
@@ -309,7 +359,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         ...s.auction,
         currentIndex: prevIdx,
         currentPlayerId: prevId,
-        currentBid: player?.basePrice || 100,
+        currentBid: player?.basePrice || s.settings.defaultBasePrice,
         currentBidderId: null,
         bidHistory: [],
       },
@@ -337,7 +387,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       auction: {
         ...s.auction,
         currentPlayerId: rand.id,
-        currentBid: rand.basePrice || 100,
+        currentBid: rand.basePrice || s.settings.defaultBasePrice,
         currentBidderId: null,
         bidHistory: [],
       },
@@ -345,15 +395,21 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   },
 
   placeBid: (teamId, amount) => {
-    const { auction, teams, players } = get();
+    const { auction, teams, players, settings } = get();
+    if (auction.status !== "active" || !auction.currentPlayerId) return;
+
     const team = teams.find((t) => t.id === teamId);
     const player = players.find((p) => p.id === auction.currentPlayerId);
     if (!team || !player) return;
-    if (amount <= auction.currentBid) return;
+    
+    const isFirstBid = auction.bidHistory.length === 0;
+    if (!isFirstBid && amount <= auction.currentBid) return;
+    if (isFirstBid && amount < auction.currentBid) return;
+    if (team.players.length >= settings.maxPlayersPerTeam) return;
 
     // Budget Constraint Logic
-    const slotsNeeded = Math.max(0, MIN_PLAYERS - (team.players.length + 1));
-    const budgetReserved = slotsNeeded * BASE_PRICE;
+    const slotsNeeded = Math.max(0, settings.maxPlayersPerTeam - (team.players.length + 1));
+    const budgetReserved = slotsNeeded * settings.defaultBasePrice;
     const maxPossibleBid = team.remainingPurse - budgetReserved;
 
     if (amount > maxPossibleBid) return;
@@ -386,7 +442,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       set((s) => ({
         auction: {
           ...s.auction,
-          currentBid: player?.basePrice || 0,
+          currentBid: player?.basePrice || s.settings.defaultBasePrice,
           currentBidderId: null,
           bidHistory: [],
         },
@@ -513,7 +569,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       auction: {
         currentPlayerId: null,
         status: "idle",
-        currentBid: 0,
+        currentBid: s.settings.defaultBasePrice,
         currentBidderId: null,
         bidHistory: [],
         shuffledOrder: [],
@@ -524,21 +580,28 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
 
   restoreDefaults: () => {
     localStorage.removeItem(SYNC_KEY);
-    set({
+    set((s) => ({
       players: mockPlayers,
       teams: mockTeams,
       saleHistory: [],
       auction: {
         currentPlayerId: null,
         status: "idle",
-        currentBid: 0,
+        currentBid: s.settings.defaultBasePrice,
         currentBidderId: null,
         bidHistory: [],
         shuffledOrder: [],
         currentIndex: -1,
         showRules: false,
       },
-    });
+    }));
+  },
+
+  updateSettings: (newSettings) => {
+    const updated = { ...get().settings, ...newSettings };
+    set({ settings: updated });
+    // Persist to JSON server
+    api.updateSettings(updated).catch(console.error);
   },
 
   toggleRules: (show) =>
@@ -549,6 +612,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       },
     })),
 }));
+
 
 // Broadcast state changes to other tabs
 useAuctionStore.subscribe((state) => {

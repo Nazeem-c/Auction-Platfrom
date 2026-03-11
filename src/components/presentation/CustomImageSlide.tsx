@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { SafeImage } from "../SafeImage";
 
 interface Props {
   title?: string;
@@ -16,7 +17,7 @@ export default function CustomImageSlide({ title, imageUrl }: Props) {
       {title && (
         <h1 className="text-4xl font-display font-bold mb-8">{title}</h1>
       )}
-      <img
+      <SafeImage
         src={imageUrl}
         alt={title || "Presentation"}
         className="max-h-[70vh] rounded-2xl object-contain shadow-2xl"

@@ -1,5 +1,6 @@
 import { useAuctionStore } from "@/store/auctionStore";
 import { motion, AnimatePresence } from "framer-motion";
+import { SafeImage } from "@/components/SafeImage";
 import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Undo2, MonitorPlay, RotateCcw, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -59,9 +60,11 @@ export default function AuctionPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-8">
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center">
-          <div className="text-6xl mb-6">🏆</div>
-          <h1 className="text-5xl font-display font-bold mb-4">
-            <span className="text-primary">PLAYER</span> AUCTION
+          <div className="w-32 h-32 mx-auto mb-8 bg-primary/5 rounded-[2rem] p-6 border border-primary/10 flex items-center justify-center shadow-[0_0_50px_rgba(var(--primary),0.05)]">
+            <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain" />
+          </div>
+          <h1 className="text-6xl font-display font-black mb-4 tracking-tighter uppercase">
+            MAHI SUPER <span className="text-primary">LEAGUE</span>
           </h1>
           <p className="text-muted-foreground mb-8 text-lg">
             {players.filter((p) => p.status === "unsold").length} players ready · {teams.length} teams competing
@@ -162,7 +165,6 @@ export default function AuctionPage() {
                 transition={{ duration: 0.2 }}
                 className="w-full max-w-4xl"
               >
-                <>
                 {/* Split Layout — Left: Player Info | Right: Bid Details */}
                 <div className="grid grid-cols-2 gap-8 items-center">
                   {/* Left Column: Player Info */}
@@ -173,11 +175,13 @@ export default function AuctionPage() {
                         animate={{ scale: 1, opacity: 1 }}
                         className="absolute -inset-6 bg-primary/20 rounded-full blur-[60px] group-hover:bg-primary/30 transition-all duration-700"
                       />
-                      <img
-                        src={currentPlayer.image}
-                        alt={currentPlayer.name}
-                        className="w-64 h-64 rounded-[3rem] object-cover border-4 border-white/10 bg-muted shadow-2xl relative z-10 transition-transform duration-700 group-hover:scale-105"
-                      />
+                      <div className="w-48 h-48 rounded-[2rem] overflow-hidden border-4 border-white/10 bg-muted shadow-2xl relative z-10 transition-transform duration-700 group-hover:scale-105">
+                        <SafeImage
+                          src={currentPlayer.image}
+                          alt={currentPlayer.name}
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </div>
                       <div className="absolute -bottom-2 -right-2 z-20">
                          <span className="flex items-center justify-center min-w-[3.5rem] h-12 px-3 bg-primary border-2 border-background rounded-xl text-lg font-black text-background shadow-xl uppercase">
                            {currentPlayer.role === 'Goalkeeper' ? 'GK' : 
@@ -192,15 +196,12 @@ export default function AuctionPage() {
                         <motion.h1 
                           initial={{ y: 20, opacity: 0 }}
                           animate={{ y: 0, opacity: 1 }}
-                          className="text-6xl font-display font-black tracking-tighter text-white uppercase leading-[0.9]"
+                          className="text-5xl font-display font-black tracking-tighter text-white uppercase leading-[0.9]"
                         >
                           {currentPlayer.name}
                         </motion.h1>
                       </div>
                       <div className="flex flex-wrap justify-center gap-2">
-                        <span className="px-4 py-1.5 bg-primary/10 border border-primary/30 rounded-full text-primary text-xs font-black uppercase tracking-widest shadow-lg">
-                          {currentPlayer.category}
-                        </span>
                         <div className="bg-white/5 border border-white/10 rounded-xl px-4 py-1.5">
                           <span className="text-white/80 font-bold uppercase tracking-wider text-[10px]">
                             {currentPlayer.role}
@@ -218,15 +219,15 @@ export default function AuctionPage() {
                   {/* Right Column: Bid Details */}
                   <div className="flex flex-col gap-4">
                     {/* Current Bid Card - Reduced size */}
-                    <div className="bg-primary/5 border border-primary/20 rounded-[2rem] p-6 flex flex-col gap-3 relative overflow-hidden group shadow-xl">
-                      <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[100px] rounded-full translate-x-10 -translate-y-10" />
+                    <div className="bg-primary/5 border border-primary/20 rounded-3xl p-4 flex flex-col gap-2 relative overflow-hidden group shadow-xl">
+                      <div className="absolute top-0 right-0 w-48 h-48 bg-primary/10 blur-[100px] rounded-full translate-x-10 -translate-y-10" />
                       
                       <div className="relative z-10">
-                        <p className="text-[10px] text-primary/60 uppercase font-black tracking-[0.4em] mb-2">Highest Bid</p>
+                        <p className="text-[10px] text-primary/60 uppercase font-black tracking-[0.4em] mb-1">Highest Bid</p>
                         <div className="flex items-baseline gap-1">
-                          <span className="text-2xl font-black text-primary/80">₹</span>
-                          <span className="text-8xl font-display font-black text-primary tracking-tighter leading-none">
-                            {auction.currentBid}<span className="text-3xl font-black ml-1">L</span>
+                          <span className="text-xl font-black text-primary/80">₹</span>
+                          <span className="text-7xl font-display font-black text-primary tracking-tighter leading-none">
+                            {auction.currentBid}<span className="text-2xl font-black ml-1">L</span>
                           </span>
                         </div>
                       </div>
@@ -234,7 +235,7 @@ export default function AuctionPage() {
                       <div className="relative z-10 mt-2 pt-4 border-t border-primary/10 flex justify-between items-center">
                         <div>
                           <p className="text-[9px] text-muted-foreground/40 uppercase font-black tracking-widest leading-none mb-1">Base Price</p>
-                          <p className="text-xl font-bold text-white/30">₹{currentPlayer.basePrice}L</p>
+                          <p className="text-xl font-bold text-white/30">₹{currentPlayer.basePrice}</p>
                         </div>
                         <div className="flex items-center gap-1.5 bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
                           <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
@@ -244,21 +245,21 @@ export default function AuctionPage() {
                     </div>
 
                     {/* Leading Team Card - Reduced size */}
-                    <div className={`rounded-[1.5rem] border p-5 flex items-center gap-5 transition-all duration-700 ${currentBidder ? 'bg-white/[0.03] border-white/10 shadow-lg' : 'bg-muted/5 border-dashed border-white/5 opacity-30 shadow-none'}`}>
+                    <div className={`rounded-3xl border p-4 flex items-center gap-4 transition-all duration-700 ${currentBidder ? 'bg-white/[0.03] border-white/10 shadow-lg' : 'bg-muted/5 border-dashed border-white/5 opacity-30 shadow-none'}`}>
                        {currentBidder ? (
                          <>
-                           <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center text-4xl shadow-inner shrink-0 border border-white/5">
-                              {currentBidder.logo}
+                           <div className="w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center p-2 shadow-inner shrink-0 border border-white/5 overflow-hidden">
+                              <SafeImage src={currentBidder.logo} alt={currentBidder.name} className="w-full h-full object-contain" />
                            </div>
                            <div className="min-w-0 flex-1">
-                             <p className="text-[9px] text-primary/60 font-black uppercase tracking-[0.3em] mb-1">Leading Team</p>
-                             <p className="text-3xl font-display font-black uppercase tracking-tight truncate text-white leading-none">
+                             <p className="text-[9px] text-primary/60 font-black uppercase tracking-[0.3em] mb-0.5">Leading Team</p>
+                             <p className="text-2xl font-display font-black uppercase tracking-tight truncate text-white leading-none">
                                {currentBidder.name}
                              </p>
                            </div>
                          </>
                        ) : (
-                         <div className="w-full flex items-center justify-center gap-3 py-2 text-muted-foreground italic">
+                         <div className="w-full flex items-center justify-center gap-3 py-2 text-muted-foreground">
                            <Gavel size={20} className="opacity-20 translate-y-[-1px]" />
                            <p className="text-xs uppercase font-black tracking-[0.4em] opacity-30">Awaiting Bid</p>
                          </div>
@@ -266,7 +267,6 @@ export default function AuctionPage() {
                     </div>
                   </div>
                 </div>
-                </>
               </motion.div>
             )}
           </AnimatePresence>
@@ -291,11 +291,13 @@ export default function AuctionPage() {
                   <div className="grid grid-cols-2 gap-10 items-center w-full mt-4">
                     {/* Left: Player Summary */}
                     <div className="flex flex-col items-center gap-4 bg-white/5 border border-white/10 rounded-3xl p-6">
-                      <img
-                        src={currentPlayer?.image}
-                        alt={currentPlayer?.name}
-                        className="w-32 h-32 rounded-2xl object-cover border-4 border-white/10 shadow-xl"
-                      />
+                      <div className="w-32 h-32 rounded-2xl overflow-hidden border-4 border-white/10 shadow-xl">
+                        <SafeImage
+                          src={currentPlayer?.image}
+                          alt={currentPlayer?.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
                       <div className="text-center">
                         <p className="text-2xl font-display font-black uppercase text-white truncate w-full">
                           {currentPlayer?.name}
@@ -318,7 +320,9 @@ export default function AuctionPage() {
                         <p className="text-xs font-black text-muted-foreground/60 uppercase tracking-widest">Winning Team</p>
                         {currentBidder && (
                           <div className="flex items-center justify-center gap-4 py-3">
-                            <span className="text-5xl">{currentBidder.logo}</span>
+                            <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 p-2 flex items-center justify-center shrink-0 overflow-hidden shadow-xl">
+                              <SafeImage src={currentBidder.logo} alt={currentBidder.name} className="w-full h-full object-contain" />
+                            </div>
                             <span className="text-3xl font-display font-black uppercase text-white">{currentBidder.name}</span>
                           </div>
                         )}
@@ -327,7 +331,7 @@ export default function AuctionPage() {
                       <div className="bg-primary/10 border border-primary/20 rounded-2xl py-6">
                         <p className="text-xs font-black text-primary/60 uppercase tracking-widest mb-1">Final Bid Price</p>
                         <p className="text-6xl font-display font-[1000] text-primary tracking-tighter drop-shadow-[0_0_20px_rgba(234,179,8,0.4)]">
-                          ₹{auction.currentBid}L
+                          ₹{auction.currentBid}
                         </p>
                       </div>
                     </div>
@@ -353,7 +357,7 @@ export default function AuctionPage() {
         <AlertDialogContent className="max-w-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-2xl font-display font-bold text-primary flex items-center justify-between">
-              Auction Rules | ലേല നിയമങ്ങൾ
+              ലേല നിയമങ്ങൾ | Auction Rules
             </AlertDialogTitle>
             <RulesDisplay />
           </AlertDialogHeader>

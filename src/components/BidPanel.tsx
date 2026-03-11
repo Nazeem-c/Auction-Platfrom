@@ -1,14 +1,15 @@
-import { useAuctionStore, MIN_PLAYERS, BASE_PRICE } from "@/store/auctionStore";
+import { useAuctionStore } from "@/store/auctionStore";
 import { motion } from "framer-motion";
 import { playBidSound } from "@/lib/sounds";
 import { useState } from "react";
+import { SafeImage } from "./SafeImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Undo2, History } from "lucide-react";
 
 export default function BidPanel() {
-  const { teams, auction, placeBid, undoBid } = useAuctionStore();
-  const increment = 100;
+  const { teams, auction, placeBid, undoBid, settings } = useAuctionStore();
+  const increment = settings?.bidIncrement || 100;
   const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({});
 
   const handleBid = (teamId: string, amount: number) => {
@@ -20,7 +21,7 @@ export default function BidPanel() {
   if (!auction.currentPlayerId) return null;
 
   return (
-    <div className="w-full bg-card/60 backdrop-blur-md border-t border-border flex flex-col md:flex-row h-64">
+    <div className="w-full bg-card/60 backdrop-blur-md border-t border-border flex flex-col md:flex-row h-[19rem] xl:h-[18rem]">
       {/* Bid Control Area (Left) */}
       <div className="flex-1 overflow-x-auto p-4 custom-scrollbar">
         <div className="flex items-center justify-between mb-4">
@@ -41,18 +42,20 @@ export default function BidPanel() {
         </div>
 
         {/* 8 Team Grid (4 cols x 2 rows or similar) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pb-2">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 pb-1">
           {teams.map((t) => {
-            const slotsNeeded = Math.max(0, MIN_PLAYERS - (t.players.length + 1));
-            const budgetReserved = slotsNeeded * BASE_PRICE;
+            const slotsNeeded = Math.max(0, (settings?.maxPlayersPerTeam || 9) - (t.players.length + 1));
+            const budgetReserved = slotsNeeded * (settings?.defaultBasePrice || 100);
             const maxPossibleBid = t.remainingPurse - budgetReserved;
-            const nextBid = auction.currentBid + increment;
+            const isFirstBid = auction.bidHistory.length === 0;
+            const nextBid = isFirstBid ? auction.currentBid : auction.currentBid + increment;
             const canAfford = nextBid <= maxPossibleBid;
             const isHighest = auction.currentBidderId === t.id;
             
             const customVal = customAmounts[t.id] || "";
             const customNum = parseInt(customVal, 10);
-            const isValidCustom = !isNaN(customNum) && customNum > auction.currentBid && customNum <= maxPossibleBid;
+            // Custom bid must be >= nextBid, <= maxPossibleBid, AND a multiple of the increment
+            const isValidCustom = !isNaN(customNum) && customNum >= nextBid && customNum <= maxPossibleBid && customNum % increment === 0;
 
             return (
               <motion.div
@@ -60,18 +63,20 @@ export default function BidPanel() {
                 whileHover={canAfford ? { scale: 1.02, y: -2 } : {}}
                 whileTap={canAfford ? { scale: 0.98 } : {}}
                 onClick={() => canAfford && handleBid(t.id, nextBid)}
-                className={`group relative rounded-2xl border transition-all duration-300 p-4 cursor-pointer select-none ${
+                className={`group relative rounded-xl border transition-all duration-300 p-2.5 cursor-pointer select-none ${
                   isHighest
                     ? "border-primary bg-primary/10 shadow-[0_0_20px_rgba(234,179,8,0.2)] ring-1 ring-primary/40"
                     : "border-border bg-muted/30 hover:bg-muted/50 hover:border-primary/30"
                 }`}
               >
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-3 overflow-hidden">
-                    <span className="text-3xl drop-shadow-sm">{t.logo}</span>
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex items-center gap-2 overflow-hidden">
+                    <div className="w-8 h-8 rounded bg-muted/50 flex items-center justify-center p-1 overflow-hidden shrink-0">
+                      <SafeImage src={t.logo} alt={t.name} className="w-full h-full object-contain" />
+                    </div>
                     <div className="overflow-hidden">
-                      <p className="font-bold text-sm truncate leading-tight uppercase tracking-wider">{t.name}</p>
-                      <p className="text-[10px] text-muted-foreground font-semibold mt-0.5">₹{t.remainingPurse}L left</p>
+                      <p className="font-bold text-xs truncate leading-tight uppercase tracking-wider">{t.name}</p>
+                      <p className="text-[9px] text-muted-foreground font-semibold">₹{t.remainingPurse} left</p>
                     </div>
                   </div>
                   {isHighest && (
@@ -81,14 +86,14 @@ export default function BidPanel() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <div className={`flex-1 flex flex-col items-center justify-center h-10 rounded-xl transition-colors ${isHighest ? 'bg-primary/20' : 'bg-muted/80'}`}>
-                    <p className="text-[9px] uppercase font-bold text-muted-foreground">Next Bid</p>
-                    <p className={`text-sm font-black ${isHighest ? 'text-primary' : ''}`}>₹{nextBid}L</p>
+                <div className="flex items-center gap-2">
+                  <div className={`flex-1 flex flex-col items-center justify-center h-9 rounded-lg transition-colors ${isHighest ? 'bg-primary/20' : 'bg-muted/80'}`}>
+                    <p className="text-[8px] uppercase font-bold text-muted-foreground leading-none">Next Bid</p>
+                    <p className={`text-xs font-black ${isHighest ? 'text-primary' : ''}`}>₹{nextBid}</p>
                   </div>
                   
                   <div 
-                    className="w-24 flex bg-muted/80 rounded-xl overflow-hidden border border-border/50 focus-within:border-primary/50 transition-colors h-10"
+                    className="w-28 flex bg-muted/80 rounded-lg overflow-hidden border border-border/50 focus-within:border-primary/50 transition-colors h-9"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <input
@@ -137,7 +142,7 @@ export default function BidPanel() {
           {auction.bidHistory.length === 0 ? (
             <div className="h-20 flex flex-col items-center justify-center text-muted-foreground/30 gap-1 border border-dashed border-border rounded-xl">
                <History size={20} />
-               <p className="text-[10px] font-medium italic">Timeline Empty</p>
+               <p className="text-[10px] font-medium">Timeline Empty</p>
             </div>
           ) : (
             [...auction.bidHistory].reverse().map((b, i) => (
@@ -151,7 +156,7 @@ export default function BidPanel() {
                   <span className="w-1.5 h-1.5 rounded-full bg-primary/60 shrink-0" />
                   <span className="text-[10px] font-bold truncate leading-tight">{b.teamName}</span>
                 </div>
-                <span className="text-[11px] font-black text-primary ml-2">₹{b.amount}L</span>
+                <span className="text-[11px] font-black text-primary ml-2">₹{b.amount}</span>
               </motion.div>
             ))
           )}

@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { usePresentationStore, SlideType } from "@/store/presentationStore";
 import { useAuctionStore } from "@/store/auctionStore";
+import { useTournamentStore } from "@/store/tournamentStore";
+import { SafeImage } from "@/components/SafeImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,11 +19,21 @@ import {
   MonitorPlay,
   Video,
   ScrollText,
+  FileDown,
+  Eye,
+  Layout,
 } from "lucide-react";
+import { SquadPreview } from "@/components/SquadPreview";
+import { Team } from "@/types/auction";
 
 export default function PresenterControlPage() {
   const { pushSlide, clearSlide, currentSlide } = usePresentationStore();
   const { teams, players, auction, toggleRules } = useAuctionStore();
+  const { pools, fetchTournamentData } = useTournamentStore();
+
+  useEffect(() => {
+    fetchTournamentData();
+  }, [fetchTournamentData]);
 
   // Announcement form
   const [annTitle, setAnnTitle] = useState("");
@@ -34,18 +46,22 @@ export default function PresenterControlPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [imageTitle, setImageTitle] = useState("");
 
+  const [previewingTeam, setPreviewingTeam] = useState<Team | null>(null);
+
   const isActive = (type: SlideType) => currentSlide.type === type;
 
   return (
     <div className="p-6 space-y-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-display font-bold">
-            <span className="text-primary">PRESENTER</span> CONTROL
-          </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Push content to the presentation screen
-          </p>
+        <div className="flex items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-display font-black leading-none tracking-tighter">
+              PRESENTER <span className="text-primary">CONTROL</span>
+            </h1>
+            <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest mt-1 opacity-60">
+              Mahi Super League 2026 · Official Console
+            </p>
+          </div>
         </div>
         <div className="flex items-center gap-3">
           <Button 
@@ -85,6 +101,29 @@ export default function PresenterControlPage() {
         >
           <Presentation size={20} />
           <span className="text-xs">Live Auction</span>
+        </Button>
+
+        <Button
+          variant={isActive("pool-generation") ? "default" : "outline"}
+          className="h-20 flex-col gap-2"
+          onClick={() => {
+            const pA = pools?.poolA || [];
+            const pB = pools?.poolB || [];
+            pushSlide({
+              type: "pool-generation",
+              poolData: {
+                unassigned: teams.filter(t => !pA.includes(t.id) && !pB.includes(t.id)).map(t => t.id),
+                poolA: pA,
+                poolB: pB,
+                isSpinning: false,
+                spinningTeamId: null,
+                targetPool: null,
+              }
+            });
+          }}
+        >
+          <Layout size={20} />
+          <span className="text-xs">Pool Reveal</span>
         </Button>
 
         <Button
@@ -167,29 +206,57 @@ export default function PresenterControlPage() {
                 (p) => p.soldTo === team.id
               );
               return (
-                <Button
-                  key={team.id}
-                  variant={
-                    isActive("roster") && currentSlide.teamId === team.id
-                      ? "default"
-                      : "outline"
-                  }
-                  size="sm"
-                  className="w-full justify-start gap-2"
-                  onClick={() =>
-                    pushSlide({
-                      type: "roster",
-                      teamId: team.id,
-                      title: team.name,
-                    })
-                  }
-                >
-                  <span>{team.logo}</span>
-                  <span>{team.name}</span>
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {teamPlayers.length} players
-                  </span>
-                </Button>
+                <div key={team.id} className="flex gap-2">
+                  <Button
+                    variant={
+                      isActive("roster") && currentSlide.teamId === team.id
+                        ? "default"
+                        : "outline"
+                    }
+                    size="sm"
+                    className="flex-1 justify-start gap-2"
+                    onClick={() =>
+                      pushSlide({
+                        type: "roster",
+                        teamId: team.id,
+                        title: team.name,
+                      })
+                    }
+                  >
+                    <div className="w-6 h-6 rounded bg-muted overflow-hidden flex items-center justify-center shrink-0">
+                      <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain" />
+                    </div>
+                    <span className="truncate">{team.name}</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 border-primary/30 text-primary hover:bg-primary/5"
+                    title="Preview & Export PDF"
+                    onClick={() => setPreviewingTeam(team)}
+                  >
+                    <FileDown size={14} />
+                  </Button>
+                  <Button
+                    variant={
+                      isActive("squad-presentation") && currentSlide.teamId === team.id
+                        ? "default"
+                        : "outline"
+                    }
+                    size="sm"
+                    className={`gap-2 ${isActive("squad-presentation") && currentSlide.teamId === team.id ? '' : 'border-primary/30 text-primary hover:bg-primary/5'}`}
+                    onClick={() =>
+                      pushSlide({
+                        type: "squad-presentation",
+                        teamId: team.id,
+                        title: team.name,
+                      })
+                    }
+                  >
+                    <Presentation size={14} />
+                    <span className="text-[10px] font-bold uppercase">Push</span>
+                  </Button>
+                </div>
               );
             })}
           </CardContent>
@@ -316,9 +383,11 @@ export default function PresenterControlPage() {
                         })
                       }
                     >
-                      <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 border border-primary/20">
-                        <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
-                      </div>
+                      {p.image && (
+                        <div className="w-12 h-12 rounded-lg bg-muted overflow-hidden border border-white/10 shrink-0">
+                          <SafeImage src={p.image} alt={p.name} className="w-full h-full object-cover" />
+                        </div>
+                      )}
                       <div className="flex flex-col items-start overflow-hidden">
                         <div className="flex items-center gap-1.5 w-full">
                           <span className="text-[10px] font-bold truncate">{p.name}</span>
@@ -333,6 +402,14 @@ export default function PresenterControlPage() {
           </CardContent>
         </Card>
       </div>
+
+      {previewingTeam && (
+        <SquadPreview 
+          team={previewingTeam} 
+          players={players.filter(p => p.soldTo === previewingTeam.id)}
+          onClose={() => setPreviewingTeam(null)}
+        />
+      )}
     </div>
   );
 }

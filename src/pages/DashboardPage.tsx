@@ -1,6 +1,7 @@
 import { useAuctionStore } from "@/store/auctionStore";
-import { Users, Shield, DollarSign, TrendingUp, RotateCcw } from "lucide-react";
+import { Users, Shield, IndianRupee, TrendingUp, RotateCcw } from "lucide-react";
 import { motion } from "framer-motion";
+import { SafeImage } from "@/components/SafeImage";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import {
@@ -24,7 +25,7 @@ export default function DashboardPage() {
     { label: "Total Players", value: players.length, icon: Users, color: "text-primary" },
     { label: "Sold", value: sold.length, icon: TrendingUp, color: "text-success" },
     { label: "Teams", value: teams.length, icon: Shield, color: "text-blue-400" },
-    { label: "Total Spent", value: `₹${totalSpent}L`, icon: DollarSign, color: "text-primary" },
+    { label: "Total Spent", value: `₹${totalSpent}`, icon: IndianRupee, color: "text-primary" },
   ];
 
   return (
@@ -81,7 +82,7 @@ export default function DashboardPage() {
                       </div>
                       <p className="text-xs text-muted-foreground">{team?.name}</p>
                     </div>
-                    <span className="text-primary font-display font-bold">₹{p.soldPrice}L</span>
+                    <span className="text-primary font-display font-bold">₹{p.soldPrice}</span>
                   </div>
                 );
               })}
@@ -97,10 +98,13 @@ export default function DashboardPage() {
               return (
                 <div key={t.id}>
                   <div className="flex justify-between text-sm mb-1">
-                    <span>
-                      {t.logo} {t.name}
+                    <span className="flex items-center gap-2">
+                        <div className="w-5 h-5 rounded bg-muted/50 flex items-center justify-center p-0.5 overflow-hidden shrink-0">
+                          <SafeImage src={t.logo} alt={t.name} className="w-full h-full object-contain" />
+                        </div>
+                        {t.name}
                     </span>
-                    <span className="text-muted-foreground">₹{t.remainingPurse}L / ₹{t.purse}L</span>
+                    <span className="text-muted-foreground">₹{t.remainingPurse} / ₹{t.purse}</span>
                   </div>
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
                     <motion.div

@@ -1,0 +1,322 @@
+import { useState, useRef } from "react";
+import { SafeImage } from "./SafeImage";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Trash2, Upload, Check, Loader2 } from "lucide-react";
+import { uploadImage } from "@/lib/upload";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+export type TeamFormData = {
+  name: string;
+  logo: string;
+  managerName: string;
+  iconPlayerName: string;
+  iconPlayerPhoto: string;
+  color: string;
+  purse: string;
+};
+
+const emptyForm: TeamFormData = {
+  name: "",
+  logo: "",
+  managerName: "",
+  iconPlayerName: "",
+  iconPlayerPhoto: "",
+  color: "210 90% 55%",
+  purse: "5000",
+};
+
+
+const COLORS = [
+  { label: "Red", value: "0 85% 55%" },
+  { label: "Blue", value: "210 90% 55%" },
+  { label: "Green", value: "142 76% 40%" },
+  { label: "Gold", value: "45 100% 55%" },
+  { label: "Purple", value: "280 80% 55%" },
+  { label: "Orange", value: "25 95% 55%" },
+  { label: "Cyan", value: "190 90% 50%" },
+  { label: "Pink", value: "330 80% 55%" },
+];
+
+interface TeamFormProps {
+  onSubmit: (data: TeamFormData) => void;
+  initialData?: TeamFormData | null;
+  onDelete?: () => void;
+}
+
+export default function TeamForm({ onSubmit, initialData, onDelete }: TeamFormProps) {
+  const [form, setForm] = useState<TeamFormData>(initialData || emptyForm);
+  const [isUploading, setIsUploading] = useState<Record<string, boolean>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof TeamFormData, string>>>({});
+  const logoRef = useRef<HTMLInputElement>(null);
+  const iconPhotoRef = useRef<HTMLInputElement>(null);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const handleFileChange = async (file: File | undefined, field: "logo" | "iconPlayerPhoto") => {
+    if (!file) return;
+    
+    setIsUploading(prev => ({ ...prev, [field]: true }));
+    try {
+      const url = await uploadImage(file);
+      setForm((f) => ({ ...f, [field]: url }));
+    } catch (err) {
+      console.error("Upload failed", err);
+    } finally {
+      setIsUploading(prev => ({ ...prev, [field]: false }));
+    }
+  };
+
+  const validate = () => {
+    const e: Partial<Record<keyof TeamFormData, string>> = {};
+    if (!form.name.trim()) e.name = "Team name is required";
+    if (!form.logo.trim()) e.logo = "Team logo image is required";
+    if (!form.managerName.trim()) e.managerName = "Manager name is required";
+    if (!form.purse.trim() || isNaN(Number(form.purse)) || Number(form.purse) < 0) e.purse = "Valid purse is required";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (validate()) {
+      if (initialData) {
+        setShowConfirm(true);
+      } else {
+        onSubmit(form);
+      }
+    }
+  };
+
+  const update = (key: keyof TeamFormData, value: string) => setForm((f) => ({ ...f, [key]: value }));
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="space-y-4">
+        {/* Team Name */}
+        <div className="space-y-1.5">
+          <Label>Team Name *</Label>
+          <Input 
+            value={form.name} 
+            onChange={(e) => update("name", e.target.value)} 
+            placeholder="Thunder FC" 
+            required 
+            maxLength={100} 
+          />
+          {errors.name && <p className="text-destructive text-xs">{errors.name}</p>}
+        </div>
+
+        {/* Logo Upload */}
+        <div className="space-y-1.5">
+          <Label>Team Logo *</Label>
+          
+          <div className="mt-2">
+            <input
+              ref={logoRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleFileChange(e.target.files?.[0], "logo")}
+            />
+            {form.logo && (form.logo.startsWith("data:") || form.logo.startsWith("local-img://")) ? (
+              <div className="flex items-center gap-4">
+                <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-border">
+                  <SafeImage src={form.logo} alt="Logo" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => update("logo", "")}
+                    className="absolute top-1 right-1 bg-destructive/80 rounded-full p-1"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+                <span className="text-sm text-muted-foreground">Custom logo uploaded ✓</span>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => logoRef.current?.click()}
+                className="gap-2"
+                disabled={isUploading.logo}
+              >
+                {isUploading.logo ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} 
+                {isUploading.logo ? "Uploading..." : "Upload Team Logo"}
+              </Button>
+            )}
+            {errors.logo && <p className="text-destructive text-xs mt-1">{errors.logo}</p>}
+          </div>
+        </div>
+
+        {/* Team Color */}
+        <div className="space-y-1.5">
+          <Label>Team Color</Label>
+          <div className="flex flex-wrap gap-2">
+            {COLORS.map((c) => (
+              <button 
+                key={c.value} 
+                type="button" 
+                onClick={() => update("color", c.value)}
+                className={`w-8 h-8 rounded-full border-2 transition-all ${form.color === c.value ? "scale-125 border-foreground" : "border-transparent"}`}
+                style={{ backgroundColor: `hsl(${c.value})` }}
+                title={c.label}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Manager Details */}
+        <div className="space-y-1.5">
+          <Label>Manager Name *</Label>
+          <Input 
+            value={form.managerName} 
+            onChange={(e) => update("managerName", e.target.value)} 
+            placeholder="John Smith" 
+            required 
+            maxLength={100} 
+          />
+          {errors.managerName && <p className="text-destructive text-xs">{errors.managerName}</p>}
+        </div>
+
+        {/* Icon Player Details */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label>Icon Player Name</Label>
+            <Input 
+              value={form.iconPlayerName} 
+              onChange={(e) => update("iconPlayerName", e.target.value)} 
+              placeholder="Star player name" 
+              maxLength={100} 
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Icon Player Photo</Label>
+            <input
+              ref={iconPhotoRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleFileChange(e.target.files?.[0], "iconPlayerPhoto")}
+            />
+            {form.iconPlayerPhoto ? (
+              <div className="flex items-center gap-4">
+                <div className="relative w-12 h-12 rounded-full overflow-hidden border border-border">
+                  <SafeImage src={form.iconPlayerPhoto} alt="Icon Player" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => update("iconPlayerPhoto", "")}
+                    className="absolute top-0 right-0 bg-destructive/80 rounded-full p-0.5"
+                  >
+                    <Trash2 size={10} />
+                  </button>
+                </div>
+                <span className="text-xs text-muted-foreground">Photo ✓</span>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => iconPhotoRef.current?.click()}
+                className="w-full gap-2 h-10"
+                disabled={isUploading.iconPlayerPhoto}
+              >
+                {isUploading.iconPlayerPhoto ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} 
+                {isUploading.iconPlayerPhoto ? "Uploading..." : "Upload Photo"}
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Purse */}
+        <div className="space-y-1.5">
+          <Label>Team Purse (₹L) *</Label>
+          <Input 
+            type="number" 
+            value={form.purse} 
+            onChange={(e) => update("purse", e.target.value)} 
+            placeholder="5000" 
+            min={0} 
+            required
+          />
+          {errors.purse && <p className="text-destructive text-xs">{errors.purse}</p>}
+        </div>
+      </div>
+
+      <div className="flex justify-between items-center pt-4 border-t border-border">
+        {initialData && onDelete ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setShowDeleteConfirm(true)}
+            className="gap-2 border-destructive/40 text-destructive hover:bg-destructive/10"
+          >
+            <Trash2 size={15} /> Delete Team
+          </Button>
+        ) : <div />}
+        <Button type="submit" className="gap-2 gradient-gold text-black font-bold">
+          <Check size={16} /> {initialData ? "Save Changes" : "Register Team"}
+        </Button>
+      </div>
+
+      {/* Edit confirmation dialog */}
+      <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
+        <AlertDialogContent className="max-w-md text-center">
+          <AlertDialogHeader className="flex flex-col items-center gap-2">
+            <div className="w-14 h-14 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-2">
+              <Check size={28} />
+            </div>
+            <AlertDialogTitle className="text-xl font-display">Confirm Update?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You are about to save changes to <span className="font-bold text-foreground">{form.name}</span>.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row justify-center gap-3 sm:justify-center">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { setShowConfirm(false); onSubmit(form); }}
+              className="bg-primary text-black font-bold hover:bg-primary/90"
+            >
+              Yes, Save Changes
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete confirmation dialog */}
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent className="max-w-md text-center">
+          <AlertDialogHeader className="flex flex-col items-center gap-2">
+            <div className="w-14 h-14 bg-destructive/10 text-destructive rounded-full flex items-center justify-center mb-2">
+              <Trash2 size={26} />
+            </div>
+            <AlertDialogTitle className="text-xl font-display">Delete Team?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You are about to permanently delete <span className="font-bold text-foreground">{form.name}</span>.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row justify-center gap-3 sm:justify-center">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { setShowDeleteConfirm(false); onDelete?.(); }}
+              className="bg-destructive text-destructive-foreground font-bold hover:bg-destructive/90"
+            >
+              Yes, Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </form>
+  );
+}

@@ -1,5 +1,6 @@
 import { useAuctionStore } from "@/store/auctionStore";
 import { usePresentationStore } from "@/store/presentationStore";
+import { useTournamentStore } from "@/store/tournamentStore";
 import { AnimatePresence, motion } from "framer-motion";
 import PlayerSlide from "@/components/PlayerSlide";
 import BidToast from "@/components/BidToast";
@@ -10,11 +11,17 @@ import RosterSlide from "@/components/presentation/RosterSlide";
 import CountdownSlide from "@/components/presentation/CountdownSlide";
 import CustomImageSlide from "@/components/presentation/CustomImageSlide";
 import VideoSlide from "@/components/presentation/VideoSlide";
+import SquadPresentationSlide from "@/components/presentation/SquadPresentationSlide";
 import RulesDisplay from "@/components/RulesDisplay";
 import { useEffect, useCallback, useState, useRef } from "react";
 import { Player, Team, BidEntry } from "@/types/auction";
 import { Maximize2 } from "lucide-react";
 import WelcomeSlide from "@/components/presentation/WelcomeSlide";
+import PoolGenerationSlide from "@/components/presentation/PoolGenerationSlide";
+import FixturesSlide from "@/components/presentation/FixturesSlide";
+import StandingsSlide from "@/components/presentation/StandingsSlide";
+import ThankYouSlide from "@/components/presentation/ThankYouSlide";
+import FixtureRevealSlide from "@/components/presentation/FixtureRevealSlide";
 
 interface NextUpTeaserProps {
   player: Player | null;
@@ -79,8 +86,6 @@ function NextUpTeaser({ player }: NextUpTeaserProps) {
         </h2>
         <div className="flex items-center justify-center gap-3 text-muted-foreground uppercase tracking-[0.3em] text-sm">
           <span className="text-primary/70 font-black">{player.playerId}</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-primary/20" />
-          <span>{player.category}</span>
           <span className="w-1.5 h-1.5 rounded-full bg-primary/40" />
           <span>{player.role}</span>
         </div>
@@ -108,7 +113,19 @@ interface SoldInfo {
 export default function PresentPage() {
   const { players, teams, auction } = useAuctionStore();
   const { currentSlide } = usePresentationStore();
+  const { fetchTournamentData } = useTournamentStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
+  
+  useEffect(() => {
+    fetchTournamentData();
+  }, [fetchTournamentData]);
+
+  useEffect(() => {
+    const tournamentSlides = ["fixtures", "standings", "fixture-reveal", "pool-generation"];
+    if (tournamentSlides.includes(currentSlide.type)) {
+      fetchTournamentData();
+    }
+  }, [currentSlide.type, fetchTournamentData]);
   const [soldInfo, setSoldInfo] = useState<SoldInfo | null>(null);
   
   // Track an array of active bids for the notification stack
@@ -211,10 +228,14 @@ export default function PresentPage() {
 
       case "leaderboard":
         return <LeaderboardSlide key="leaderboard" />;
-
       case "roster":
         return currentSlide.teamId ? (
           <RosterSlide key={`roster-${currentSlide.teamId}`} teamId={currentSlide.teamId} />
+        ) : null;
+      
+      case "squad-presentation":
+        return currentSlide.teamId ? (
+          <SquadPresentationSlide key={`squad-${currentSlide.teamId}`} teamId={currentSlide.teamId} />
         ) : null;
 
       case "countdown":
@@ -239,6 +260,23 @@ export default function PresentPage() {
         return currentSlide.videoUrl ? (
           <VideoSlide key="video" videoUrl={currentSlide.videoUrl} />
         ) : null;
+
+      case "pool-generation":
+        return currentSlide.poolData ? (
+          <PoolGenerationSlide key="pool-generation" poolData={currentSlide.poolData as any} />
+        ) : null;
+
+      case "fixtures":
+        return <FixturesSlide key="fixtures" />;
+      
+      case "standings":
+        return <StandingsSlide key="standings" />;
+
+      case "thank-you":
+        return <ThankYouSlide key="thank-you" />;
+
+      case "fixture-reveal":
+        return <FixtureRevealSlide key="fixture-reveal" revealIndex={currentSlide.revealIndex || 0} />;
 
       case "auction":
         // Show live auction view
@@ -297,11 +335,8 @@ export default function PresentPage() {
             className="absolute inset-0 z-[100] flex items-center justify-center p-12 bg-black/60 backdrop-blur-md"
           >
             <div className="w-full h-full bg-card/90 border-2 border-primary/30 rounded-3xl p-16 shadow-2xl relative overflow-hidden flex flex-col">
-              <div className="absolute top-0 right-0 p-8">
-                <div className="text-6xl opacity-20">📜</div>
-              </div>
               <h1 className="text-5xl font-display font-bold text-primary mb-8 border-b border-primary/20 pb-6">
-                AUCTION RULES | ലേല നിയമങ്ങൾ
+                ലേല നിയമങ്ങൾ | AUCTION RULES
               </h1>
               <div className="w-full flex-grow overflow-auto pr-4">
                 <RulesDisplay />

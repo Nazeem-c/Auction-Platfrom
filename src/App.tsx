@@ -13,12 +13,14 @@ import PlayersPage from "@/pages/PlayersPage";
 import TeamsPage from "@/pages/TeamsPage";
 import AuctionPage from "@/pages/AuctionPage";
 import ResultsPage from "@/pages/ResultsPage";
+import TournamentPage from "@/pages/TournamentPage";
 import SpectatorPage from "@/pages/SpectatorPage";
 import PresentPage from "@/pages/PresentPage";
 import PresenterControlPage from "@/pages/PresenterControlPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPlayerPage from "@/pages/RegisterPlayerPage";
 import RegisterTeamPage from "@/pages/RegisterTeamPage";
+import SettingsPage from "@/pages/SettingsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -39,14 +41,15 @@ const DataProvider = ({ children }: { children: React.ReactNode }) => {
     let mounted = true;
     const fetchAuctionData = async () => {
       try {
-        const [players, teams, auctionState, saleHistory] = await Promise.all([
+        const [players, teams, auctionState, saleHistory, settings] = await Promise.all([
           api.getPlayers(),
           api.getTeams(),
           api.getAuctionState(),
           api.getSaleHistory(),
+          api.getSettings(),
         ]);
         if (mounted) {
-          useAuctionStore.setState({ players, teams, auction: auctionState, saleHistory });
+          useAuctionStore.setState({ players, teams, auction: auctionState, saleHistory, settings });
           setInitialized(true);
           setIsLoading(false);
         }
@@ -95,6 +98,8 @@ const App = () => (
             <Route path="/teams" element={<ProtectedRoute><AppLayout><TeamsPage /></AppLayout></ProtectedRoute>} />
             <Route path="/auction" element={<ProtectedRoute><AuctionPage /></ProtectedRoute>} />
             <Route path="/results" element={<ProtectedRoute><AppLayout><ResultsPage /></AppLayout></ProtectedRoute>} />
+            <Route path="/tournament" element={<ProtectedRoute><AppLayout><TournamentPage /></AppLayout></ProtectedRoute>} />
+            <Route path="/settings" element={<ProtectedRoute><AppLayout><SettingsPage /></AppLayout></ProtectedRoute>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>

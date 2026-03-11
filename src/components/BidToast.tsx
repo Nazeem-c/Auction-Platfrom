@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { BidEntry } from "@/types/auction";
 import { useMemo } from "react";
+import { SafeImage } from "./SafeImage";
 
 interface Props {
   bid: BidEntry;
@@ -45,9 +46,9 @@ export default function BidToast({ bid, teamLogo, teamColor }: Props) {
             initial={{ rotate: -20, scale: 0.5 }}
             animate={{ rotate: 0, scale: 1 }}
             transition={{ type: "spring", stiffness: 400, damping: 15, delay: 0.1 }}
-            className="text-5xl leading-none"
+            className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 p-2 flex items-center justify-center shrink-0 overflow-hidden"
           >
-            {teamLogo}
+            <SafeImage src={teamLogo} alt={bid.teamName} className="w-full h-full object-contain" />
           </motion.div>
 
           {/* Divider */}
@@ -85,7 +86,7 @@ export default function BidToast({ bid, teamLogo, teamColor }: Props) {
             className="text-right"
           >
             <span
-              className="text-4xl font-black italic leading-none"
+              className="text-4xl font-black leading-none"
               style={{ color: `hsl(${teamColor})` }}
             >
               ₹{bid.amount}

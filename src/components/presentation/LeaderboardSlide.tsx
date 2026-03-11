@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { useAuctionStore } from "@/store/auctionStore";
+import { SafeImage } from "../SafeImage";
 
 export default function LeaderboardSlide() {
   const { teams, players } = useAuctionStore();
@@ -24,7 +25,7 @@ export default function LeaderboardSlide() {
       >
         <span className="text-primary text-[10px] font-display font-bold tracking-[0.5em] uppercase mb-2 block opacity-60">MSL 2026 LIVE</span>
         <h1 className="text-4xl md:text-6xl font-display font-black tracking-tight text-white/90 uppercase">
-          LEADER<span className="text-primary">BOARD</span>
+          BLANCE<span className="text-primary">SHEET</span>
         </h1>
         <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-40 h-1 bg-gradient-to-r from-transparent via-primary to-transparent" />
       </motion.div>
@@ -61,7 +62,7 @@ export default function LeaderboardSlide() {
                           boxShadow: `0 4px 16px hsl(${team.color} / 0.15)` 
                         }}
                       >
-                        {team.logo}
+                        <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain p-1.5" />
                       </div>
                       <div className="flex flex-col">
                         <span className="text-xl md:text-2xl font-display font-black text-white uppercase tracking-tighter transition-colors group-hover:text-primary leading-tight">

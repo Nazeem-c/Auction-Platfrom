@@ -22,8 +22,12 @@ export interface Player {
 
 export interface Team {
   id: string;
+  teamId: string;
   name: string;
   logo: string;
+  managerName: string;
+  iconPlayerName: string;
+  iconPlayerPhoto: string;
   purse: number;
   remainingPurse: number;
   players: string[];
@@ -53,3 +57,11 @@ export interface AuctionState {
 }
 
 export type UserRole = "admin" | "auctioneer" | "manager" | "viewer";
+
+export interface GlobalSettings {
+  id: string; // usually 'global'
+  defaultBasePrice: number;
+  bidIncrement: number;
+  maxPlayersPerTeam: number;
+  defaultTeamPurse: number;
+}

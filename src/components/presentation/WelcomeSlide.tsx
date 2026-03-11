@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Team } from "@/types/auction";
+import { SafeImage } from "../SafeImage";
 
 interface Props {
   teams: Team[];
@@ -39,13 +40,13 @@ export default function WelcomeSlide({ teams }: Props) {
                 }}
               >
                 <div
-                  className="w-28 h-28 rounded-3xl flex items-center justify-center text-6xl blur-[0.5px]"
+                  className="w-28 h-28 rounded-3xl flex items-center justify-center p-4 blur-[0.5px] overflow-hidden"
                   style={{
                     background: `hsl(${team.color} / 0.15)`,
                     boxShadow: `0 0 60px hsl(${team.color} / 0.1)`,
                   }}
                 >
-                  {team.logo}
+                  <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain" />
                 </div>
               </motion.div>
             );
@@ -71,16 +72,17 @@ export default function WelcomeSlide({ teams }: Props) {
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.8, delay: 0.6 }}
+            className="w-24 h-24 mb-2 mx-auto flex items-center justify-center shadow-[0_0_50px_rgba(var(--primary),0.1)]"
           >
-            <div className="text-8xl mb-6">🏆</div>
+            <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain" />
           </motion.div>
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.9 }}
-            className="text-7xl font-display font-bold mb-3"
+            className="text-8xl font-display font-black mb-3 tracking-tighter"
           >
-            <span className="text-primary">PLAYER</span> AUCTION
+            MAHI SUPER <span className="text-primary">LEAGUE</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0 }}
@@ -111,13 +113,13 @@ export default function WelcomeSlide({ teams }: Props) {
                 whileHover={{ scale: 1.1 }}
               >
                 <div
-                  className="w-20 h-20 rounded-2xl flex items-center justify-center text-4xl shadow-lg border border-border backdrop-blur-sm"
+                  className="w-20 h-20 rounded-2xl flex items-center justify-center p-3 shadow-lg border border-border backdrop-blur-sm overflow-hidden"
                   style={{
                     background: `hsl(${team.color} / 0.12)`,
                     boxShadow: `0 4px 20px hsl(${team.color} / 0.15)`,
                   }}
                 >
-                  {team.logo}
+                  <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain" />
                 </div>
                 <span className="text-xs font-display font-semibold text-foreground/80 whitespace-nowrap">
                   {team.name}

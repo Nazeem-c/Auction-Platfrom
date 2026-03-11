@@ -1,11 +1,14 @@
 import { Player, Team } from "@/types/auction";
 import { motion, AnimatePresence, useSpring, useTransform } from "framer-motion";
+import { SafeImage } from "./SafeImage";
 import { useEffect, useState } from "react";
 
 interface Props {
   player: Player;
-  currentBid: number;
-  bidderTeam: Team | undefined;
+  currentBid?: number;
+  bidderTeam?: Team;
+  previewMode?: boolean;
+  showContact?: boolean;
 }
 
 // Helper to animate numbers smoothly
@@ -20,7 +23,7 @@ function AnimatedNumber({ value }: { value: number }) {
   return <motion.span>{display}</motion.span>;
 }
 
-export default function PlayerSlide({ player, currentBid, bidderTeam }: Props) {
+export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previewMode = false, showContact = false }: Props) {
   // Use player's role/position for the top-right pill
   const pillText = player.role.toUpperCase();
 
@@ -67,6 +70,30 @@ export default function PlayerSlide({ player, currentBid, bidderTeam }: Props) {
       exit={{ opacity: 0, x: -80 }}
       transition={{ duration: 0.55, ease: [0.4, 0, 0.2, 1] }}
     >
+      <style>{`
+        @keyframes sweep {
+          0% { transform: translateX(-200%) skewX(-15deg); }
+          100% { transform: translateX(300%) skewX(-15deg); }
+        }
+        .animate-sweep {
+          animation: sweep 4s infinite ease-in-out;
+        }
+        @keyframes float {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-10px); }
+        }
+        .animate-float {
+          animation: float 6s infinite ease-in-out;
+        }
+        @keyframes shimmer-sweep {
+          0% { transform: translateX(-200%); }
+          100% { transform: translateX(200%); }
+        }
+        .animate-shimmer-sweep {
+          animation: shimmer-sweep 3s infinite linear;
+        }
+      `}</style>
+
       <span className="text-4xl font-black text-white uppercase">MAHI SUPER LEAGUE - 2026</span>
       {/* ── Ambient background textures ── */}
       <div className="absolute inset-0 pointer-events-none">
@@ -87,15 +114,41 @@ export default function PlayerSlide({ player, currentBid, bidderTeam }: Props) {
           initial={{ opacity: 0, scale: 0.95, y: 30 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className={`relative w-full h-full bg-gradient-to-b ${colors.cardOuterGradient} rounded-2xl p-[3px] shadow-2xl overflow-visible`}
+          className={`relative w-full h-full bg-gradient-to-b ${colors.cardOuterGradient} rounded-2xl p-[3px] shadow-[0_0_50px_rgba(234,179,8,0.2)] overflow-visible`}
         >
+          {/* Moving Sweep Highlight */}
+          <div className="absolute inset-0 overflow-hidden rounded-[14px]">
+             <div className="absolute inset-y-0 w-32 bg-white/10 blur-2xl animate-sweep pointer-events-none z-10" />
+          </div>
+
+          {/* New Lumisense Elements */}
+          <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden rounded-[14px]">
+             {/* 1. Intense Background Bloom */}
+             <div className="absolute inset-0 bg-yellow-500/10 animate-pulse mix-blend-overlay" />
+             
+             {/* 2. Top & Bottom Shimmer Trails */}
+             <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-yellow-300 to-transparent animate-shimmer-sweep shadow-[0_0_10px_rgba(234,179,8,1)]" />
+             <div className="absolute inset-x-0 bottom-0 h-[1.5px] bg-gradient-to-r from-transparent via-yellow-300 to-transparent animate-shimmer-sweep [animation-delay:1.5s] shadow-[0_0_10px_rgba(234,179,8,1)]" />
+          </div>
+
           {/* Inner Dark Area */}
           <div className={`relative w-full h-full ${colors.cardInnerBg} rounded-[14px] overflow-hidden flex flex-row`}>
             
             {/* Swirl / Abstract background pattern inside card */}
             <div className="absolute inset-0 opacity-80 mix-blend-screen pointer-events-none">
-                <div className={`absolute -bottom-1/2 -left-1/4 w-[100%] h-[200%] rounded-full border-[60px] ${colors.cardInnerSwirlBorder1} blur-3xl`} />
-                <div className={`absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l ${colors.cardInnerSwirlGradient} to-transparent blur-2xl`} />
+                <motion.div 
+                  animate={{ 
+                    rotate: [0, 360],
+                    scale: [1, 1.1, 1]
+                  }}
+                  transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                  className={`absolute -bottom-1/2 -left-1/4 w-[100%] h-[200%] rounded-full border-[60px] ${colors.cardInnerSwirlBorder1} blur-3xl`} 
+                />
+                <motion.div 
+                  animate={{ opacity: [0.4, 0.7, 0.4] }}
+                  transition={{ duration: 5, repeat: Infinity }}
+                  className={`absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l ${colors.cardInnerSwirlGradient} to-transparent blur-2xl`} 
+                />
             </div>
 
             {/* Left Box: Player Image */}
@@ -106,11 +159,13 @@ export default function PlayerSlide({ player, currentBid, bidderTeam }: Props) {
                  transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
                  className="relative w-full h-[120%] -mb-2 pointer-events-none flex items-end justify-center drop-shadow-[0_20px_50px_rgba(0,0,0,0.7)]"
                >
-                  <img 
-                    src={player.image} 
-                    alt={player.name}
-                    className="w-full h-full object-contain object-bottom pointer-events-none"
-                  />
+                <div className="w-full aspect-[4/5] bg-card/40 rounded-3xl overflow-hidden border-2 border-gold/30 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] relative group">
+                <SafeImage 
+                  src={player.image} 
+                  className="w-full h-full object-cover object-top transition-all duration-700 group-hover:scale-105" 
+                  alt={player.name} 
+                />
+                </div>
                </motion.div>
                {/* Fade from side to blend image with right side */}
                <div className={`absolute inset-y-0 right-0 w-32 bg-gradient-to-r from-transparent to-${colors.cardInnerBg.replace('bg-', '')} z-10`} />
@@ -118,7 +173,11 @@ export default function PlayerSlide({ player, currentBid, bidderTeam }: Props) {
             </div>
 
             {/* Right Box: Info & Stats */}
-            <div className={`relative w-[55%] h-full bg-gradient-to-br ${colors.bottomInfoGradient} p-10 flex flex-col justify-center z-40 shadow-[-20px_0_40px_rgba(0,0,0,0.4)]`}>
+            <motion.div 
+              initial={{ x: 100, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
+              className={`relative w-[55%] h-full bg-gradient-to-br ${colors.bottomInfoGradient} p-10 flex flex-col justify-center z-40 shadow-[-20px_0_40px_rgba(0,0,0,0.4)]`}>
               
               {/* Top edge fade of the info box */}
               <div className={`absolute top-0 left-0 right-0 h-10 bg-gradient-to-b ${colors.bottomInfoTopFade} to-transparent opacity-20 pointer-events-none`} />
@@ -161,116 +220,154 @@ export default function PlayerSlide({ player, currentBid, bidderTeam }: Props) {
                   <span>Ex-{player.previousTeam || player.country}</span>
                 </motion.div>
 
+                {showContact && player.phone && (
+                  <motion.div 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.55 }}
+                    className={`mt-2 flex items-center gap-2 ${colors.nameColor1} font-black text-xs tracking-[0.2em] uppercase`}
+                  >
+                    <span className="opacity-50">Contact:</span>
+                    <span className="bg-[#1A0505] text-white px-2 py-0.5 rounded text-[10px]">{player.phone}</span>
+                  </motion.div>
+                )}
+
                 {/* Player Stats Grid */}
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.6 }}
-                  className="grid grid-cols-6 gap-3 mt-6"
+                  className="grid grid-cols-6 gap-2 mb-2 pb-2"
                 >
-                  {stats.map(s => (
-                    <div key={s.label} className={`flex flex-col items-center justify-center ${colors.statsBg} rounded-xl border ${colors.statsBorder} p-3 py-4 shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] transition-transform hover:scale-105`}>
+                  {stats.map((s, i) => (
+                    <motion.div 
+                      key={s.label}
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 0.7 + (i * 0.05) }}
+                      className={`flex flex-col items-center justify-center ${colors.statsBg} rounded-xl border ${colors.statsBorder} p-3 py-4 shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] transition-transform hover:scale-105`}
+                    >
                        <span className={`text-[10px] font-black ${colors.statsTextColor1} uppercase tracking-widest mb-1`}>{s.label}</span>
                        <span className={`text-2xl font-black ${colors.statsTextColor2} leading-none`}>{s.value}</span>
-                    </div>
+                    </motion.div>
                   ))}
                 </motion.div>
               </div>
+            </motion.div>
 
 
             </div>
             
-          </div>
+          
 
             {/* SOLD / UNSOLD Stamps — top-left of the full card */}
-            <AnimatePresence>
-              {player.status === "sold" && player.soldPrice && (
-                <motion.div
-                  key="sold-stamp"
-                  initial={{ opacity: 0, y: -60, scale: 1.4, rotate: -18 }}
-                  animate={{ opacity: 1, y: 0, scale: 1, rotate: -8 }}
-                  transition={{ type: "spring", damping: 14, stiffness: 240, delay: 0.1 }}
-                  className="absolute top-6 left-6 z-50 pointer-events-none"
-                >
-                  <div className="border-[3px] border-yellow-400 bg-yellow-500/30 backdrop-blur-md rounded-xl p-3 px-5 flex flex-col items-center shadow-[0_0_30px_rgba(250,204,21,0.5)]"
-                    style={{ transform: "rotate(-8deg)" }}>
-                    <span className="text-2xl font-black text-yellow-300 uppercase tracking-[0.25em] drop-shadow-md">SOLD</span>
-                    <div className="flex items-center gap-2 mt-1 bg-black/50 px-3 py-1 rounded-full border border-yellow-400/30">
-                      <span className="text-xl">{bidderTeam?.logo}</span>
-                      <span className="text-lg font-black text-white">₹{player.soldPrice}L</span>
+            {!previewMode && (
+              <AnimatePresence>
+                {player.status === "sold" && player.soldPrice && (
+                  <motion.div
+                    key="sold-stamp"
+                    initial={{ opacity: 0, scale: 3, rotate: -45 }}
+                    animate={{ opacity: 1, scale: 1, rotate: -15 }}
+                    transition={{ type: "spring", damping: 12, stiffness: 200 }}
+                    className="absolute top-4 left-4 z-50 pointer-events-none"
+                  >
+                    <div className="relative w-36 h-36 rounded-full border-[6px] border-yellow-400 border-double bg-yellow-400/10 backdrop-blur-sm flex flex-col items-center justify-center shadow-[0_0_50px_rgba(234,179,8,0.4),inset_0_0_30px_rgba(234,179,8,0.2)]">
+                      <div className="absolute inset-2 rounded-full border border-yellow-400/30 border-dashed" />
+                      <span className="text-3xl font-black text-yellow-400 uppercase tracking-[0.3em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]">SOLD</span>
+                      <div className="mt-1 flex flex-col items-center">
+                         <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-yellow-400/50 bg-black/40 mb-1">
+                           <SafeImage src={bidderTeam?.logo} alt="Team" className="w-full h-full object-contain" />
+                         </div>
+                         <span className="text-xl font-black text-white bg-yellow-600 px-3 py-0.5 rounded-full shadow-lg">₹{player.soldPrice}</span>
+                      </div>
                     </div>
-                  </div>
-                </motion.div>
-              )}
-              {player.status === "unsold" && (
-                <motion.div
-                  key="unsold-stamp"
-                  initial={{ opacity: 0, y: -60, scale: 1.4, rotate: 12 }}
-                  animate={{ opacity: 1, y: 0, scale: 1, rotate: 8 }}
-                  transition={{ type: "spring", damping: 14, stiffness: 240, delay: 0.1 }}
-                  className="absolute top-6 left-6 z-50 pointer-events-none"
-                >
-                  <div className="border-[3px] border-red-500 bg-red-600/30 backdrop-blur-md rounded-xl p-3 px-6 flex flex-col items-center shadow-[0_0_30px_rgba(220,38,38,0.5)]"
-                    style={{ transform: "rotate(8deg)" }}>
-                    <span className="text-2xl font-black text-red-400 uppercase tracking-[0.2em] drop-shadow-md">UNSOLD</span>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  </motion.div>
+                )}
+                {player.status === "unsold" && (
+                  <motion.div
+                    key="unsold-stamp"
+                    initial={{ opacity: 0, scale: 3, rotate: 45 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 15 }}
+                    transition={{ type: "spring", damping: 12, stiffness: 200 }}
+                    className="absolute top-4 left-4 z-50 pointer-events-none"
+                  >
+                    <div className="relative w-36 h-36 rounded-full border-[6px] border-red-500 border-double bg-red-600/10 backdrop-blur-sm flex flex-col items-center justify-center shadow-[0_0_50px_rgba(220,38,38,0.4),inset_0_0_30px_rgba(220,38,38,0.2)]">
+                      <div className="absolute inset-2 rounded-full border border-red-500/30 border-dashed" />
+                      <span className="text-2xl font-black text-red-500 uppercase tracking-[0.2em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]">UNSOLD</span>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            )}
 
         </motion.div>
       </div>
 
       {/* 2. Bid Details Container (Bottom Horizontal Bar) */}
-      <motion.div
-        initial={{ opacity: 0, y: 50 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-[1000px] h-[16vh] shrink-0 bg-gradient-to-r from-yellow-400 via-orange-500 to-yellow-500 rounded-2xl p-[3px] shadow-[0_10px_40px_rgba(255,170,0,0.15)] z-10"
-      >
-         <div className="relative w-full h-full bg-[#1A0505] rounded-[14px] overflow-hidden flex flex-row px-8 py-4 items-center gap-8 justify-between">
-            {/* Red Swirl Background */}
-            <div className="absolute inset-0 opacity-80 mix-blend-screen pointer-events-none">
-                <div className="absolute -top-1/2 -left-1/4 w-[150%] h-[200%] rounded-full border-[40px] border-red-600/20 blur-2xl" />
-                <div className="absolute inset-0 bg-gradient-to-t from-red-600/20 to-transparent blur-xl" />
-            </div>
+      {!previewMode && (
+        <motion.div
+          initial={{ opacity: 0, y: 50 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="relative w-full max-w-[1000px] h-[16vh] shrink-0 bg-gradient-to-r from-yellow-400 via-orange-500 to-yellow-500 rounded-2xl p-[3px] shadow-[0_10px_40px_rgba(255,170,0,0.15)] z-10"
+        >
+           <div className="relative w-full h-full bg-[#1A0505] rounded-[14px] overflow-hidden flex flex-row px-8 py-4 items-center gap-8 justify-between">
+              {/* Red Swirl Background */}
+              <div className="absolute inset-0 opacity-80 mix-blend-screen pointer-events-none">
+                  <div className="absolute -top-1/2 -left-1/4 w-[150%] h-[200%] rounded-full border-[40px] border-red-600/20 blur-2xl" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-red-600/20 to-transparent blur-xl" />
+              </div>
 
-            {/* Current Bid Area */}
-            <div className="z-10 flex-1 bg-white/5 rounded-2xl p-4 px-6 border border-white/10 flex flex-col justify-center shadow-xl backdrop-blur-sm relative overflow-hidden h-full">
-               <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-               <span className="text-yellow-500/80 text-[10px] font-black uppercase tracking-[0.25em] mb-1">Current Bid</span>
-               
-               <div className="text-5xl font-black text-white tracking-tighter flex items-end leading-none">
-                  <span className="text-2xl mb-1 opacity-50 mr-1">₹</span>
-                  <AnimatedNumber value={currentBid} />
-                  <span className="text-2xl mb-1 opacity-50 ml-1">L</span>
-               </div>
-            </div>
+              {/* Current Bid Area */}
+              <motion.div 
+                key={`${player.id}-${currentBid}`}
+                initial={{ scale: 1.05 }}
+                animate={{ scale: 1 }}
+                className="z-10 flex-1 bg-white/5 rounded-2xl p-4 px-6 border border-white/10 flex flex-col justify-center shadow-xl backdrop-blur-sm relative overflow-hidden h-full"
+              >
+                 <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="absolute inset-0 bg-yellow-500/10 pointer-events-none" 
+                 />
+                 <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+                 <span className="text-yellow-500/80 text-[10px] font-black uppercase tracking-[0.25em] mb-1">Current Bid</span>
+                 
+                 <div className="text-5xl font-black text-white tracking-tighter flex items-end leading-none">
+                    <span className="text-2xl mb-1 opacity-50 mr-1">₹</span>
+                    <AnimatedNumber value={currentBid} />
+                 </div>
+              </motion.div>
 
-            {/* Highest Bidder Area */}
-            {bidderTeam ? (
-               <motion.div 
-                 initial={{ opacity: 0, x: 20 }}
-                 animate={{ opacity: 1, x: 0 }}
-                 className="z-10 flex-[0.8] bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl p-4 flex flex-row items-center justify-start gap-4 shadow-[0_10px_30px_rgba(255,170,0,0.2)] h-full"
-               >
-                  <div className="text-5xl drop-shadow-md">{bidderTeam.logo}</div>
-                  <div className="flex flex-col">
-                     <span className="text-[#1A0505]/60 text-[9px] font-black uppercase tracking-[0.25em] mb-1">Highest Bidder</span>
-                     <span className="text-[#1A0505] font-black text-xl uppercase tracking-wider leading-tight line-clamp-2">{bidderTeam.name}</span>
+              {/* Highest Bidder Area */}
+              {bidderTeam ? (
+                  <motion.div 
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    className="z-10 flex-[0.8] bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl p-4 flex flex-row items-center justify-start gap-4 shadow-[0_10px_30px_rgba(255,170,0,0.2)] h-full"
+                  >
+                     <div className="w-12 h-12 rounded-xl bg-black/20 flex items-center justify-center shadow-inner shrink-0 border border-black/5 overflow-hidden">
+                        <SafeImage src={bidderTeam.logo} alt={bidderTeam.name} className="w-full h-full object-contain" />
+                     </div>
+                     <div className="flex flex-col">
+                        <span className="text-[#1A0505]/60 text-[9px] font-black uppercase tracking-[0.25em] mb-1">Highest Bidder</span>
+                        <span className="text-[#1A0505] font-black text-xl uppercase tracking-wider leading-tight line-clamp-2">{bidderTeam.name}</span>
+                     </div>
+                  </motion.div>
+              ) : (
+                 <div className="z-10 flex-[0.8] bg-white/5 rounded-2xl p-4 flex flex-row items-center justify-start gap-4 border border-dashed border-white/20 opacity-60 h-full">
+                    <div className="w-[12%] aspect-square rounded-xl overflow-hidden bg-white/10 p-1 flex items-center justify-center border border-white/20">
+                    <SafeImage src={player.image} alt="Team" className="w-full h-full object-contain" />
                   </div>
-               </motion.div>
-            ) : (
-               <div className="z-10 flex-[0.8] bg-white/5 rounded-2xl p-4 flex flex-row items-center justify-start gap-4 border border-dashed border-white/20 opacity-60 h-full">
-                  <div className="w-10 h-10 shrink-0 rounded-full border-2 border-dashed border-white/30 animate-[spin_4s_linear_infinite]" />
-                  <div className="flex flex-col">
-                     <span className="text-white/50 text-[9px] font-black uppercase tracking-[0.25em] mb-1">Highest Bidder</span>
-                     <span className="text-white font-black text-base uppercase tracking-wider">Awaiting Bids</span>
-                  </div>
-               </div>
-            )}
-          </div>
-       </motion.div>
+                    <div className="flex flex-col">
+                       <span className="text-white/50 text-[9px] font-black uppercase tracking-[0.25em] mb-1">Highest Bidder</span>
+                       <span className="text-white font-black text-base uppercase tracking-wider">Awaiting Bids</span>
+                    </div>
+                 </div>
+              )}
+            </div>
+         </motion.div>
+      )}
       
     </motion.div>
   );
