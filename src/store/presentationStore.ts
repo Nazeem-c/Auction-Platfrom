@@ -24,7 +24,8 @@ export type SlideType =
   | "fixtures"
   | "standings"
   | "thank-you"
-  | "fixture-reveal";
+  | "fixture-reveal"
+  | "fullscreen-image";
 
 export interface PresentationSlide {
   type: SlideType;

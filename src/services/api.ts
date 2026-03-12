@@ -82,6 +82,14 @@ export const api = {
     });
     return res.json();
   },
+  updateSaleRecord: async (id: string, data: Partial<SaleRecord>): Promise<SaleRecord> => {
+    const res = await fetch(`${API_URL}/saleHistory/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
   deleteSaleRecord: async (id: string): Promise<void> => {
     await fetch(`${API_URL}/saleHistory/${id}`, { method: 'DELETE' });
   },

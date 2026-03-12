@@ -49,7 +49,15 @@ const DataProvider = ({ children }: { children: React.ReactNode }) => {
           api.getSettings(),
         ]);
         if (mounted) {
-          useAuctionStore.setState({ players, teams, auction: auctionState, saleHistory, settings });
+          const auction = {
+            currentRound: 1,
+            roundHistory: [],
+            ...auctionState,
+          };
+          // Ensure roundHistory is an array even after spread
+          if (!auction.roundHistory) auction.roundHistory = [];
+          
+          useAuctionStore.setState({ players, teams, auction, saleHistory, settings });
           setInitialized(true);
           setIsLoading(false);
         }

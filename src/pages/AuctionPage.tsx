@@ -1,4 +1,5 @@
 import { useAuctionStore } from "@/store/auctionStore";
+import { usePresentationStore } from "@/store/presentationStore";
 import { motion, AnimatePresence } from "framer-motion";
 import { SafeImage } from "@/components/SafeImage";
 import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Undo2, MonitorPlay, RotateCcw, ArrowLeft } from "lucide-react";
@@ -21,13 +22,32 @@ import RulesDisplay from "@/components/RulesDisplay";
 
 export default function AuctionPage() {
   const navigate = useNavigate();
-  const { players, teams, auction, saleHistory, startAuction, nextPlayer, prevPlayer, randomPlayer, sellPlayer, markUnsold, undoLastSale, resetAuction, toggleRules } = useAuctionStore();
+  const { 
+    players, 
+    teams, 
+    auction, 
+    saleHistory, 
+    startAuction, 
+    nextPlayer, 
+    prevPlayer, 
+    randomPlayer, 
+    sellPlayer, 
+    markUnsold, 
+    undoLastSale, 
+    resetAuction, 
+    toggleRules,
+    completeRound,
+    setRound
+  } = useAuctionStore();
+  const { currentSlide, pushSlide } = usePresentationStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showSellDialog, setShowSellDialog] = useState(false);
   const [showResetDialog, setShowResetDialog] = useState(false);
+  const [showCompleteRoundDialog, setShowCompleteRoundDialog] = useState(false);
 
   const currentPlayer = players.find((p) => p.id === auction.currentPlayerId);
   const currentBidder = teams.find((t) => t.id === auction.currentBidderId);
+  const idxAtEnd = auction.currentIndex === auction.shuffledOrder.length - 1;
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -45,6 +65,13 @@ export default function AuctionPage() {
     return () => document.removeEventListener("fullscreenchange", handler);
   }, []);
 
+  // Reset presentation slide to auction when player changes
+  useEffect(() => {
+    if (currentSlide.type === "fullscreen-image") {
+       pushSlide({ type: "auction" });
+    }
+  }, [auction.currentPlayerId]);
+
   const confirmSell = () => {
     setShowSellDialog(false);
     playSoldSound();
@@ -54,6 +81,17 @@ export default function AuctionPage() {
   const handleUnsold = () => {
     playUnsoldSound();
     markUnsold();
+  };
+
+  const toggleFullscreenImage = () => {
+    if (currentSlide.type === "fullscreen-image") {
+      pushSlide({ type: "auction" });
+    } else if (currentPlayer) {
+      pushSlide({
+        type: "fullscreen-image",
+        imageUrl: currentPlayer.image,
+      });
+    }
   };
 
   if (auction.status === "idle") {
@@ -69,7 +107,7 @@ export default function AuctionPage() {
           <p className="text-muted-foreground mb-8 text-lg">
             {players.filter((p) => p.status === "unsold").length} players ready · {teams.length} teams competing
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center w-100 gap-4">
             <Button onClick={startAuction} size="lg" className="text-lg px-8 py-6 gap-3 glow-gold">
               <Play size={22} /> Start Auction
             </Button>
@@ -107,8 +145,26 @@ export default function AuctionPage() {
           <Button variant="outline" size="sm" onClick={nextPlayer}><SkipForward size={16} /></Button>
           <Button variant="outline" size="sm" onClick={randomPlayer}><Shuffle size={16} /></Button>
         </div>
-        <div className="text-xs text-muted-foreground">
-          {auction.currentIndex + 1} / {auction.shuffledOrder.length}
+        <div className="flex items-center gap-4">
+          <div className="flex bg-white/5 border border-white/10 rounded-lg p-1">
+             {(auction.roundHistory || []).map((r, i) => (
+                <button
+                  key={r.round}
+                  onClick={() => setRound(r.round)}
+                  className={`px-3 py-1 rounded-md text-[10px] font-black transition-all ${
+                    (auction.currentRound || 1) === r.round 
+                      ? 'bg-primary text-background shadow-lg' 
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  R{r.round}
+                </button>
+             ))}
+          </div>
+          <div className="h-4 w-px bg-border" />
+          <div className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
+            {auction.currentIndex + 1} / {auction.shuffledOrder.length}
+          </div>
         </div>
         <div className="flex items-center gap-2">
           {saleHistory.length > 0 && (
@@ -117,9 +173,15 @@ export default function AuctionPage() {
             </Button>
           )}
           {currentPlayer?.status === "sold" || currentPlayer?.status === "unsold" ? (
-            <Button size="sm" className="gap-2 bg-green-600 hover:bg-green-700 glow-gold" onClick={nextPlayer}>
-              <SkipForward size={16} /> Next Player
-            </Button>
+            idxAtEnd ? (
+              <Button size="sm" className="gap-2 bg-primary text-background hover:bg-primary/90 glow-gold font-black uppercase tracking-widest" onClick={() => setShowCompleteRoundDialog(true)}>
+                <RotateCcw size={16} className="animate-spin-slow" /> Complete Round {auction.currentRound || 1}
+              </Button>
+            ) : (
+              <Button size="sm" className="gap-2 bg-green-600 hover:bg-green-700 glow-gold" onClick={nextPlayer}>
+                <SkipForward size={16} /> Next Player
+              </Button>
+            )
           ) : (
             <>
               {currentPlayer && auction.currentBidderId && (
@@ -175,12 +237,20 @@ export default function AuctionPage() {
                         animate={{ scale: 1, opacity: 1 }}
                         className="absolute -inset-6 bg-primary/20 rounded-full blur-[60px] group-hover:bg-primary/30 transition-all duration-700"
                       />
-                      <div className="w-48 h-48 rounded-[2rem] overflow-hidden border-4 border-white/10 bg-muted shadow-2xl relative z-10 transition-transform duration-700 group-hover:scale-105">
+                      <div 
+                        className="w-48 h-48 rounded-[2rem] overflow-hidden border-4 border-white/10 bg-muted shadow-2xl relative z-10 transition-transform duration-700 group-hover:scale-105 cursor-pointer"
+                        onClick={toggleFullscreenImage}
+                      >
                         <SafeImage
                           src={currentPlayer.image}
                           alt={currentPlayer.name}
                           className="w-full h-full object-cover object-top"
                         />
+                        {currentSlide.type === "fullscreen-image" && (
+                          <div className="absolute inset-0 bg-primary/20 flex items-center justify-center backdrop-blur-sm">
+                            <span className="text-[10px] font-black text-primary-foreground uppercase tracking-widest bg-primary px-2 py-1 rounded">Showing Fullscreen</span>
+                          </div>
+                        )}
                       </div>
                       <div className="absolute -bottom-2 -right-2 z-20">
                          <span className="flex items-center justify-center min-w-[3.5rem] h-12 px-3 bg-primary border-2 border-background rounded-xl text-lg font-black text-background shadow-xl uppercase">
@@ -393,6 +463,36 @@ export default function AuctionPage() {
               className="bg-destructive hover:bg-destructive/90 text-destructive-foreground gap-2"
             >
               Restart Now
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {/* Complete Round Dialog */}
+      <AlertDialog open={showCompleteRoundDialog} onOpenChange={setShowCompleteRoundDialog}>
+        <AlertDialogContent className="max-w-md text-center">
+          <AlertDialogHeader className="flex flex-col items-center gap-4">
+            <div className="w-20 h-20 bg-primary/10 text-primary rounded-3xl flex items-center justify-center p-5 border border-primary/20 shadow-xl">
+               <RotateCcw size={40} className="animate-spin-slow" />
+            </div>
+            <div className="space-y-1">
+              <AlertDialogTitle className="text-3xl font-display font-black uppercase tracking-tight">
+                Complete Round {auction.currentRound || 1}?
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-muted-foreground pb-4">
+                Round {auction.currentRound || 1} is finished. You can now shuffle the remaining {players.filter(p => p.status === "unsold" || (p.id === auction.currentPlayerId && p.status === "active")).length} unsold players into Round {(auction.currentRound || 1) + 1}.
+              </AlertDialogDescription>
+            </div>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row justify-center gap-3 sm:justify-center">
+            <AlertDialogCancel>Back to Round</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                completeRound();
+                setShowCompleteRoundDialog(false);
+              }} 
+              className="bg-primary hover:bg-primary/90 text-background font-black uppercase tracking-widest px-8 glow-gold"
+            >
+              Start Round {(auction.currentRound || 1) + 1}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

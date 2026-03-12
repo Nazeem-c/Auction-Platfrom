@@ -22,6 +22,7 @@ import FixturesSlide from "@/components/presentation/FixturesSlide";
 import StandingsSlide from "@/components/presentation/StandingsSlide";
 import ThankYouSlide from "@/components/presentation/ThankYouSlide";
 import FixtureRevealSlide from "@/components/presentation/FixtureRevealSlide";
+import FullscreenImageSlide from "@/components/presentation/FullscreenImageSlide";
 
 interface NextUpTeaserProps {
   player: Player | null;
@@ -277,6 +278,11 @@ export default function PresentPage() {
 
       case "fixture-reveal":
         return <FixtureRevealSlide key="fixture-reveal" revealIndex={currentSlide.revealIndex || 0} />;
+
+      case "fullscreen-image":
+        return currentSlide.imageUrl ? (
+          <FullscreenImageSlide key="fullscreen-image" imageUrl={currentSlide.imageUrl} />
+        ) : null;
 
       case "auction":
         // Show live auction view

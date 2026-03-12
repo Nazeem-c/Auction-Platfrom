@@ -6,14 +6,17 @@ import { SafeImage } from "@/components/SafeImage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { exportPointsTable, exportMatchSchedule } from "@/lib/pdfExport";
-import {
-  Trophy,
-  Layout,
-  RotateCcw,
-  Timer,
-  Calendar,
-  MonitorPlay,
+import { 
+  Trophy, 
+  Layout, 
+  RotateCcw, 
+  Timer, 
+  Calendar, 
+  MonitorPlay, 
+  Download 
 } from "lucide-react";
+
+import { toast } from "sonner";
 
 export default function TournamentPage() {
   const { pushSlide, clearSlide } = usePresentationStore();
@@ -40,6 +43,7 @@ export default function TournamentPage() {
   const [isProcessingSpin, setIsProcessingSpin] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [revealIndex, setRevealIndex] = useState(-1);
+
 
   useEffect(() => {
     fetchTournamentData();
@@ -387,11 +391,21 @@ export default function TournamentPage() {
       {fixtures.length > 0 && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
            <Card className="border-white/5 bg-card/50 backdrop-blur-xl">
-              <CardHeader className="border-b border-white/5 pb-4">
-                 <CardTitle className="text-xl flex items-center gap-3">
-                    <Calendar size={24} className="text-primary" /> Live Fixtures
-                 </CardTitle>
-              </CardHeader>
+             <CardHeader className="flex flex-row items-center justify-between border-b border-white/5 pb-4">
+               <CardTitle className="text-xl flex items-center gap-3">
+                  <Calendar size={24} className="text-primary" /> Live Fixtures
+               </CardTitle>
+                <div className="flex items-center gap-2">
+                   <Button 
+                     variant="outline" 
+                     size="sm" 
+                     onClick={() => exportMatchSchedule(fixtures, teams)}
+                     className="h-8 text-[9px] font-black uppercase px-4 bg-primary/10 border-primary/20 text-primary hover:bg-primary/20"
+                   >
+                      <Download size={14} className="mr-2" /> PDF List
+                   </Button>
+                </div>
+            </CardHeader>
               <CardContent className="p-0">
                  <div className="max-h-[600px] overflow-y-auto custom-scrollbar p-6">
                     <div className="space-y-6">
@@ -414,11 +428,21 @@ export default function TournamentPage() {
            </Card>
 
            <Card className="border-white/5 bg-card/50 backdrop-blur-xl">
-              <CardHeader className="border-b border-white/5 pb-4">
-                 <CardTitle className="text-xl flex items-center gap-3 font-display uppercase">
-                    <Trophy size={24} className="text-primary" /> Standings Preview
-                 </CardTitle>
-              </CardHeader>
+             <CardHeader className="flex flex-row items-center justify-between border-b border-white/5 pb-4">
+               <CardTitle className="text-xl flex items-center gap-3 font-display uppercase">
+                  <Trophy size={24} className="text-primary" /> Standings Preview
+               </CardTitle>
+                <div className="flex items-center gap-2">
+                   <Button 
+                     variant="outline" 
+                     size="sm" 
+                     onClick={() => exportPointsTable(useTournamentStore.getState().standings, pools, teams)}
+                     className="h-8 text-[9px] font-black uppercase px-4 bg-primary/10 border-primary/20 text-primary hover:bg-primary/20"
+                   >
+                      <Download size={14} className="mr-2" /> PDF List
+                   </Button>
+                </div>
+            </CardHeader>
               <CardContent className="p-0">
                  <div className="p-6 space-y-8">
                     {['A', 'B'].map(pool => (
@@ -492,28 +516,11 @@ export default function TournamentPage() {
             >
                {fixtures.length > 0 ? "Matches Schedule Saved" : "Initialize Match Schedule"}
             </Button>
-            {fixtures.length > 0 && (
-               <>
-                <Button 
-                   variant="outline" 
-                   size="sm" 
-                   onClick={() => exportPointsTable(useTournamentStore.getState().standings, pools, teams)}
-                   className="text-[10px] font-black uppercase tracking-widest h-10 px-8 bg-black/20 border-white/10 hover:bg-black/40 mr-4"
-                >
-                   Download Points Table (PDF)
-                </Button>
-                <Button 
-                   variant="outline" 
-                   size="sm" 
-                   onClick={() => exportMatchSchedule(fixtures, teams)}
-                   className="text-[10px] font-black uppercase tracking-widest h-10 px-8 bg-primary/10 border-primary/20 text-primary hover:bg-primary/20"
-                >
-                   Download Schedule (PDF)
-                </Button>
-               </>
-            )}
          </div>
       </div>
+
+
+      {/* Fixtures & Results Management */}
 
       <style dangerouslySetInnerHTML={{ __html: `
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }

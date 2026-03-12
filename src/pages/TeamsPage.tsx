@@ -1,23 +1,36 @@
 import { useAuctionStore } from "@/store/auctionStore";
 import { motion } from "framer-motion";
-import { Plus, Edit2, User, Trophy, Eye, X, Download, Search } from "lucide-react";
+import { Plus, Edit2, User, Trophy, Eye, X, Download, Search, UserPlus, AlertCircle, Check } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import TeamForm, { TeamFormData } from "@/components/TeamForm";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Team } from "@/types/auction";
+import { Team, Player } from "@/types/auction";
 import { SafeImage } from "@/components/SafeImage";
 import { SquadPreview } from "@/components/SquadPreview";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function TeamsPage() {
-  const { teams, players, updateTeam, removeTeam } = useAuctionStore();
+  const { teams, players, updateTeam, removeTeam, manualAssignPlayer, updateSalePrice } = useAuctionStore();
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [previewingTeam, setPreviewingTeam] = useState<Team | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  
+  // Manual Assignment State
+  const [manualAssignTeam, setManualAssignTeam] = useState<Team | null>(null);
+  const [isManualAssignOpen, setIsManualAssignOpen] = useState(false);
+  const [selectedPlayerId, setSelectedPlayerId] = useState("");
+  const [bidAmount, setBidAmount] = useState("");
+  const [playerSearchQuery, setPlayerSearchQuery] = useState("");
+
+  // Edit Player Price State
+  const [editingPlayerPrice, setEditingPlayerPrice] = useState<{playerId: string; playerName: string; currentPrice: number} | null>(null);
+  const [newPrice, setNewPrice] = useState("");
 
   const filteredTeams = teams.filter(t => 
     t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -50,6 +63,49 @@ export default function TeamsPage() {
       setEditingTeam(null);
     }
   };
+
+  const handleManualAssign = () => {
+    if (manualAssignTeam && selectedPlayerId && bidAmount) {
+      const amount = parseInt(bidAmount);
+      const settings = useAuctionStore.getState().settings;
+      
+      // Strict Validation before store call
+      if (manualAssignTeam.players.length >= settings.maxPlayersPerTeam) {
+        toast.error(`Team is already full!`);
+        return;
+      }
+
+      const slotsNeeded = Math.max(0, settings.maxPlayersPerTeam - (manualAssignTeam.players.length + 1));
+      const budgetReserved = slotsNeeded * settings.defaultBasePrice;
+      const maxPossible = manualAssignTeam.remainingPurse - budgetReserved;
+
+      if (amount > maxPossible) {
+        toast.error(`Insufficient budget! Max allowed: ₹${maxPossible}L`);
+        return;
+      }
+
+      manualAssignPlayer(manualAssignTeam.id, selectedPlayerId, amount);
+      toast.success("Player assigned manually!");
+      setIsManualAssignOpen(false);
+      setSelectedPlayerId("");
+      setBidAmount("");
+    }
+  };
+
+  const handleUpdatePrice = () => {
+    if (editingPlayerPrice && newPrice) {
+      updateSalePrice(editingPlayerPrice.playerId, parseInt(newPrice));
+      toast.success("Price updated successfully!");
+      setEditingPlayerPrice(null);
+      setNewPrice("");
+    }
+  };
+
+  const unsoldPlayers = players.filter(p => 
+    p.status !== "sold" && 
+    (p.name.toLowerCase().includes(playerSearchQuery.toLowerCase()) || 
+     p.playerId.toLowerCase().includes(playerSearchQuery.toLowerCase()))
+  );
 
   return (
     <div className="p-8">
@@ -125,17 +181,30 @@ export default function TeamsPage() {
                       >
                         <Eye size={14} /> Preview Squad
                       </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={() => {
-                          setEditingTeam(t);
-                          setIsEditDialogOpen(true);
-                        }}
-                      >
-                        <Edit2 size={14} />
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 gap-2 border-green-500/30 text-green-500 hover:bg-green-500/5 shadow-sm"
+                          onClick={() => {
+                            setManualAssignTeam(t);
+                            setIsManualAssignOpen(true);
+                          }}
+                        >
+                          <UserPlus size={14} /> Manual Draft
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => {
+                            setEditingTeam(t);
+                            setIsEditDialogOpen(true);
+                          }}
+                        >
+                          <Edit2 size={14} />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -163,10 +232,25 @@ export default function TeamsPage() {
                       <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-2">Squad</p>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                         {teamPlayers.map((p) => (
-                          <div key={p.id} className="text-[11px] bg-muted/50 border border-border/50 px-2 py-1.5 rounded-md flex flex-col gap-0.5 font-medium leading-tight">
+                          <div key={p.id} className="text-[11px] bg-muted/50 border border-border/50 px-2 py-1.5 rounded-md flex flex-col gap-0.5 font-medium leading-tight group/player">
                             <span className="text-[9px] font-black text-primary/60 uppercase">{p.playerId}</span>
                             <span className="truncate">{p.name}</span>
-                            <span className="text-primary font-bold">₹{p.soldPrice}L</span>
+                            <div className="flex items-center justify-between gap-1 mt-0.5">
+                                <span className="text-primary font-bold">₹{p.soldPrice}L</span>
+                                <button 
+                                    className="opacity-0 group-hover/player:opacity-100 transition-opacity hover:text-primary"
+                                    onClick={() => {
+                                        setEditingPlayerPrice({
+                                            playerId: p.id,
+                                            playerName: p.name,
+                                            currentPrice: p.soldPrice || 0
+                                        });
+                                        setNewPrice((p.soldPrice || 0).toString());
+                                    }}
+                                >
+                                    <Edit2 size={10} />
+                                </button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -182,6 +266,224 @@ export default function TeamsPage() {
           );
         })}
       </div>
+
+      {/* Manual Assignment Dialog */}
+      <Dialog open={isManualAssignOpen} onOpenChange={setIsManualAssignOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="text-primary" size={20} />
+              Manual Player Draft
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-6 pt-4">
+            <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive">
+              <AlertCircle size={16} />
+              <AlertTitle className="font-bold">Warning</AlertTitle>
+              <AlertDescription className="text-xs">
+                This will manually assign a player to <strong>{manualAssignTeam?.name}</strong>. Use this only if the standard auction process is not applicable. This action bypasses normal bidding rules.
+              </AlertDescription>
+            </Alert>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Select Player</label>
+                <div className="relative mb-2">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
+                  <Input 
+                    placeholder="Search by name or ID..." 
+                    className="pl-9 h-10 bg-muted/30 border-border/30 rounded-lg text-sm"
+                    value={playerSearchQuery}
+                    onChange={(e) => setPlayerSearchQuery(e.target.value)}
+                  />
+                </div>
+                <Select value={selectedPlayerId} onValueChange={setSelectedPlayerId}>
+                  <SelectTrigger className="w-full bg-muted/50 border-border/50 h-12 rounded-xl">
+                    <SelectValue placeholder={playerSearchQuery ? "Select from results..." : "Choose a player..."} />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-60">
+                    {unsoldPlayers.length > 0 ? (
+                        unsoldPlayers.map(p => (
+                            <SelectItem key={p.id} value={p.id}>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[10px] font-black text-primary/60">{p.playerId}</span>
+                                    <span>{p.name}</span>
+                                    <span className="text-[10px] text-muted-foreground ml-2">({p.role})</span>
+                                </div>
+                            </SelectItem>
+                        ))
+                    ) : (
+                        <div className="p-4 text-center text-xs text-muted-foreground italic">No players match your search</div>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                    <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Bid Amount (₹L)</label>
+                    {selectedPlayerId && (() => {
+                        const p = players.find(pl => pl.id === selectedPlayerId);
+                        return p ? <span className="text-[10px] font-bold text-primary">Base: ₹{p.basePrice}L</span> : null;
+                    })()}
+                </div>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-primary font-bold">₹</span>
+                  <Input 
+                    type="number"
+                    placeholder="Enter final amount..."
+                    className="pl-8 h-12 bg-muted/50 border-border/50 rounded-xl font-bold"
+                    value={bidAmount}
+                    onChange={(e) => setBidAmount(e.target.value)}
+                  />
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-black text-[10px] uppercase">Lakhs</span>
+                </div>
+                
+                {/* Validation Feedback */}
+                {manualAssignTeam && bidAmount && (
+                    <div className="space-y-1.5 mt-2">
+                        {parseInt(bidAmount) % (useAuctionStore.getState().settings.bidIncrement) !== 0 && 
+                         selectedPlayerId && parseInt(bidAmount) !== players.find(p => p.id === selectedPlayerId)?.basePrice && (
+                            <p className="text-[10px] text-orange-500 font-bold flex items-center gap-1">
+                                <AlertCircle size={10} /> Not a multiple of ₹{useAuctionStore.getState().settings.bidIncrement}L increment
+                            </p>
+                        )}
+                        
+                        {(() => {
+                            const amount = parseInt(bidAmount);
+                            const settings = useAuctionStore.getState().settings;
+                            const slotsNeeded = Math.max(0, settings.maxPlayersPerTeam - (manualAssignTeam.players.length + 1));
+                            const budgetReserved = slotsNeeded * settings.defaultBasePrice;
+                            const maxPossible = manualAssignTeam.remainingPurse - budgetReserved;
+                            
+                            if (amount > maxPossible) {
+                                return (
+                                    <p className="text-[10px] text-destructive font-bold flex items-center gap-1">
+                                        <AlertCircle size={10} /> Exceeds budget! Max allowed: ₹{maxPossible}L
+                                    </p>
+                                );
+                            }
+                            return null;
+                        })()}
+                        
+                        {manualAssignTeam.players.length >= useAuctionStore.getState().settings.maxPlayersPerTeam && (
+                            <p className="text-[10px] text-destructive font-bold flex items-center gap-1">
+                                <AlertCircle size={10} /> Team is already full!
+                            </p>
+                        )}
+                    </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="mt-6 flex gap-3">
+            <Button variant="ghost" onClick={() => setIsManualAssignOpen(false)} className="rounded-xl px-6">Cancel</Button>
+            <Button 
+              className="gradient-gold text-black font-bold px-8 rounded-xl shadow-lg shadow-primary/10 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-30 disabled:grayscale disabled:cursor-not-allowed"
+              onClick={handleManualAssign}
+              disabled={(() => {
+                if (!selectedPlayerId || !bidAmount) return true;
+                if (!manualAssignTeam) return true;
+                
+                const amount = parseInt(bidAmount);
+                const settings = useAuctionStore.getState().settings;
+                
+                // Max Players Check
+                if (manualAssignTeam.players.length >= settings.maxPlayersPerTeam) return true;
+                
+                // Budget Check
+                const slotsNeeded = Math.max(0, settings.maxPlayersPerTeam - (manualAssignTeam.players.length + 1));
+                const budgetReserved = slotsNeeded * settings.defaultBasePrice;
+                const maxPossible = manualAssignTeam.remainingPurse - budgetReserved;
+                if (amount > maxPossible) return true;
+                
+                return false;
+              })()}
+            >
+              Confirm Assignment
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Player Price Dialog */}
+      <Dialog open={!!editingPlayerPrice} onOpenChange={(open) => !open && setEditingPlayerPrice(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Update Player Price</DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 pt-4">
+            <div className="bg-muted/30 p-4 rounded-xl border border-border/50">
+                <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1">Player</p>
+                <p className="font-bold text-lg">{editingPlayerPrice?.playerName}</p>
+            </div>
+
+            <div className="space-y-2">
+                <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">New Bid Amount (₹L)</label>
+                <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-primary font-bold">₹</span>
+                    <Input 
+                        type="number"
+                        className="pl-8 h-12 bg-muted/50 border-border/50 rounded-xl font-bold"
+                        value={newPrice}
+                        onChange={(e) => setNewPrice(e.target.value)}
+                        autoFocus
+                    />
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-black text-[10px] uppercase">Lakhs</span>
+                </div>
+                
+                {/* Price Update Validation */}
+                {editingPlayerPrice && newPrice && (() => {
+                    const amount = parseInt(newPrice);
+                    const oldAmount = editingPlayerPrice.currentPrice;
+                    const priceDiff = amount - oldAmount;
+                    const player = players.find(p => p.id === editingPlayerPrice.playerId);
+                    const team = teams.find(t => t.id === player?.soldTo);
+                    const settings = useAuctionStore.getState().settings;
+                    
+                    const feedback = [];
+                    
+                    if (amount % settings.bidIncrement !== 0 && amount !== player?.basePrice && amount !== settings.defaultBasePrice) {
+                        feedback.push(
+                            <p key="inc" className="text-[10px] text-orange-500 font-bold flex items-center gap-1">
+                                <AlertCircle size={10} /> Not a multiple of ₹{settings.bidIncrement}L increment
+                            </p>
+                        );
+                    }
+                    
+                    if (team && priceDiff > 0) {
+                        const slotsNeeded = Math.max(0, settings.maxPlayersPerTeam - team.players.length);
+                        const budgetReserved = slotsNeeded * settings.defaultBasePrice;
+                        const available = team.remainingPurse - budgetReserved;
+                        if (priceDiff > available) {
+                            feedback.push(
+                                <p key="budget" className="text-[10px] text-destructive font-bold flex items-center gap-1">
+                                    <AlertCircle size={10} /> Exceeds team budget! Max: ₹{oldAmount + available}L
+                                </p>
+                            );
+                        }
+                    }
+                    
+                    return <div className="space-y-1 mt-2">{feedback}</div>;
+                })()}
+            </div>
+          </div>
+
+          <DialogFooter className="mt-6">
+            <Button variant="ghost" onClick={() => setEditingPlayerPrice(null)} className="rounded-xl flex-1">Cancel</Button>
+            <Button 
+              className="gradient-gold text-black font-bold rounded-xl flex-1 shadow-lg"
+              onClick={handleUpdatePrice}
+              disabled={!newPrice}
+            >
+              Update Price
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="max-w-lg">

@@ -68,7 +68,7 @@ export default function TeamForm({ onSubmit, initialData, onDelete }: TeamFormPr
     
     setIsUploading(prev => ({ ...prev, [field]: true }));
     try {
-      const url = await uploadImage(file);
+      const url = await uploadImage(file, { embed: true });
       setForm((f) => ({ ...f, [field]: url }));
     } catch (err) {
       console.error("Upload failed", err);

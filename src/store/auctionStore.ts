@@ -4,6 +4,7 @@ import { Player, Team, AuctionState, SaleRecord, BidEntry, GlobalSettings } from
 import { api } from "@/services/api";
 import { mockPlayers, mockTeams } from "@/data/mockData";
 import { usePresentationStore } from "./presentationStore";
+import { toast } from "sonner";
 
 // Cross-tab sync via BroadcastChannel + localStorage fallback
 const SYNC_KEY = "auction-sync-state";
@@ -30,6 +31,19 @@ function applyIncomingState(payload: any) {
       }
       return p;
     });
+  }
+
+  // Ensure auction state has new round fields
+  if (state.auction) {
+    state.auction = {
+      currentRound: 1,
+      roundHistory: [],
+      ...state.auction,
+    };
+    // Ensure roundHistory is at least an empty array if missing in state.auction
+    if (!state.auction.roundHistory) {
+      state.auction.roundHistory = [];
+    }
   }
 
   try {
@@ -89,12 +103,7 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-interface SaleRecord {
-  playerId: string;
-  teamId: string;
-  amount: number;
-  bidHistory: BidEntry[];
-}
+// Redundant interface removed, using imported SaleRecord from types/auction.ts
 
 interface AuctionStore {
   players: Player[];
@@ -127,6 +136,10 @@ interface AuctionStore {
   resetAuction: () => void;
   restoreDefaults: () => void;
   toggleRules: (show?: boolean) => void;
+  completeRound: () => void;
+  setRound: (round: number) => void;
+  manualAssignPlayer: (teamId: string, playerId: string, amount: number) => void;
+  updateSalePrice: (playerId: string, newAmount: number) => void;
 
   updateSettings: (newSettings: Partial<GlobalSettings>) => void;
 }
@@ -153,6 +166,8 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     shuffledOrder: [],
     currentIndex: -1,
     showRules: false,
+    currentRound: 0,
+    roundHistory: [],
   },
 
   hydrateStore: (players, teams, settings) => 
@@ -258,6 +273,8 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         currentBid: s.settings.defaultBasePrice,
         currentBidderId: null,
         bidHistory: [],
+        currentRound: 1,
+        roundHistory: [{ round: 1, shuffledOrder: shuffled }],
       },
     }));
   },
@@ -273,49 +290,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       idx++;
     }
     if (idx >= auction.shuffledOrder.length) {
-      // End of round: check for remaining unsold players (including currently active one)
-      const remainingUnsold = players.filter((p) => p.status === "unsold" || p.status === "active");
-      
-      if (remainingUnsold.length > 0) {
-        // Start a new round with the unsold players
-        const unsoldIds = remainingUnsold.map(p => p.id);
-        const newShuffled = shuffle(unsoldIds);
-        const firstId = newShuffled[0];
-        const newPlayer = players.find(p => p.id === firstId);
-
-        if (newPlayer?.category === "Icon" && newPlayer.videoLink) {
-          usePresentationStore.getState().pushSlide({
-            type: "video",
-            videoUrl: newPlayer.videoLink,
-            title: newPlayer.name,
-          });
-        }
-
-        set((s) => ({
-          players: s.players.map((p) =>
-            p.id === firstId ? { ...p, status: "active" } : (p.status === "active" ? { ...p, status: "unsold" } : p)
-          ),
-          auction: {
-            ...s.auction,
-            shuffledOrder: newShuffled,
-            currentIndex: 0,
-            currentPlayerId: firstId,
-            currentBid: s.settings.defaultBasePrice,
-            currentBidderId: null,
-            bidHistory: [],
-          },
-        }));
-        // Sync new round (unsold -> active)
-        api.updateAuctionState(get().auction).catch(console.error);
-        api.updatePlayer(firstId, { status: "active" }).catch(console.error);
-        return;
-      }
-
-      set((s) => ({
-        players: s.players.map((p) => (p.status === "active" ? { ...p, status: "unsold" } : p)),
-        auction: { ...s.auction, status: "completed", currentPlayerId: null }
-      }));
-      api.updateAuctionState(get().auction).catch(console.error);
+      // End of round reached - wait for manual transition
       return;
     }
     const nextId = auction.shuffledOrder[idx];
@@ -367,10 +342,16 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   },
 
   randomPlayer: () => {
-    const { players } = get();
-    const unsold = players.filter((p) => p.status === "unsold");
-    if (unsold.length === 0) return;
-    const rand = unsold[Math.floor(Math.random() * unsold.length)];
+    const { players, auction, settings } = get();
+    const unsoldInShuffle = auction.shuffledOrder.filter(id => {
+      const p = players.find(pl => pl.id === id);
+      return p && (p.status === "unsold" || p.status === "active");
+    });
+    
+    if (unsoldInShuffle.length === 0) return;
+    const randId = unsoldInShuffle[Math.floor(Math.random() * unsoldInShuffle.length)];
+    const rand = players.find(p => p.id === randId)!;
+    const randIdx = auction.shuffledOrder.indexOf(randId);
 
     if (rand.category === "Icon" && rand.videoLink) {
       usePresentationStore.getState().pushSlide({
@@ -386,8 +367,9 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       ),
       auction: {
         ...s.auction,
+        currentIndex: randIdx,
         currentPlayerId: rand.id,
-        currentBid: rand.basePrice || s.settings.defaultBasePrice,
+        currentBid: rand.basePrice || settings.defaultBasePrice,
         currentBidderId: null,
         bidHistory: [],
       },
@@ -400,7 +382,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
 
     const team = teams.find((t) => t.id === teamId);
     const player = players.find((p) => p.id === auction.currentPlayerId);
-    if (!team || !player) return;
+    if (!team || !player || player.status !== "active") return;
     
     const isFirstBid = auction.bidHistory.length === 0;
     if (!isFirstBid && amount <= auction.currentBid) return;
@@ -464,11 +446,13 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   sellPlayer: () => {
     const { auction } = get();
     if (!auction.currentPlayerId || !auction.currentBidderId) return;
-    const saleRecord: SaleRecord = {
+    const saleRecord: SaleRecord & { id: string } = {
+      id: auction.currentPlayerId,
       playerId: auction.currentPlayerId,
       teamId: auction.currentBidderId,
       amount: auction.currentBid,
       bidHistory: [...auction.bidHistory],
+      round: auction.currentRound || 1,
     };
     set((s) => ({
       saleHistory: [...s.saleHistory, saleRecord],
@@ -524,6 +508,8 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     const lastSale = saleHistory[saleHistory.length - 1];
     const player = get().players.find((p) => p.id === lastSale.playerId);
     if (!player || player.status !== "sold") return;
+    const playerIndex = get().auction.shuffledOrder.indexOf(lastSale.playerId);
+
     set((s) => ({
       saleHistory: s.saleHistory.slice(0, -1),
       players: s.players.map((p) =>
@@ -543,6 +529,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       auction: {
         ...s.auction,
         status: "active" as const,
+        currentIndex: playerIndex !== -1 ? playerIndex : s.auction.currentIndex,
         currentPlayerId: lastSale.playerId,
         currentBid: lastSale.amount,
         currentBidderId: lastSale.teamId,
@@ -561,6 +548,129 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     api.updateAuctionState(get().auction).catch(console.error);
   },
 
+  manualAssignPlayer: (teamId, playerId, amount) => {
+    const { players, teams, auction, settings } = get();
+    const player = players.find(p => p.id === playerId);
+    const team = teams.find(t => t.id === teamId);
+    if (!player || !team) return;
+
+    // Squad Size Validation
+    if (team.players.length >= settings.maxPlayersPerTeam) {
+      toast.error(`Team ${team.name} is full (${settings.maxPlayersPerTeam} players max)`);
+      return;
+    }
+
+    // Budget Validation
+    const slotsNeeded = Math.max(0, settings.maxPlayersPerTeam - (team.players.length + 1));
+    const budgetReserved = slotsNeeded * settings.defaultBasePrice;
+    const maxPossibleBid = team.remainingPurse - budgetReserved;
+
+    if (amount > maxPossibleBid) {
+      toast.error(`Insufficient budget! Team ${team.name} needs to reserve ₹${budgetReserved}L for remaining ${slotsNeeded} slots. Max allowed bid: ₹${maxPossibleBid}L`);
+      return;
+    }
+
+    // Increment Validation (optional but user asked for it)
+    if (amount % settings.bidIncrement !== 0 && amount !== settings.defaultBasePrice) {
+      toast.error(`Bid must be a multiple of ₹${settings.bidIncrement}L (or base price ₹${settings.defaultBasePrice}L)`);
+      return;
+    }
+
+    const saleRecord: SaleRecord & { id: string } = {
+      id: playerId,
+      playerId,
+      teamId,
+      amount,
+      bidHistory: [],
+      round: auction.currentRound || 1,
+    };
+
+    set((s) => ({
+      saleHistory: [...s.saleHistory, saleRecord],
+      players: s.players.map((p) =>
+        p.id === playerId
+          ? { ...p, status: "sold" as const, soldPrice: amount, soldTo: teamId }
+          : p
+      ),
+      teams: s.teams.map((t) =>
+        t.id === teamId
+          ? {
+              ...t,
+              remainingPurse: t.remainingPurse - amount,
+              players: [...t.players, playerId],
+            }
+          : t
+      ),
+    }));
+
+    api.addSaleRecord(saleRecord).catch(console.error);
+    api.updatePlayer(playerId, {
+      status: "sold",
+      soldPrice: amount,
+      soldTo: teamId,
+    }).catch(console.error);
+
+    const updatedTeam = get().teams.find((t) => t.id === teamId);
+    if (updatedTeam) {
+      api.updateTeam(updatedTeam.id, {
+        remainingPurse: updatedTeam.remainingPurse,
+        players: updatedTeam.players,
+      }).catch(console.error);
+    }
+  },
+
+  updateSalePrice: (playerId, newAmount) => {
+    const { players, teams, settings } = get();
+    const player = players.find(p => p.id === playerId);
+    if (!player || player.status !== "sold" || !player.soldTo) return;
+
+    const team = teams.find(t => t.id === player.soldTo);
+    if (!team) return;
+
+    const oldAmount = player.soldPrice || 0;
+    const priceDiff = newAmount - oldAmount;
+
+    // Budget check for the increase
+    if (priceDiff > 0) {
+      const slotsNeeded = Math.max(0, settings.maxPlayersPerTeam - team.players.length);
+      const budgetReserved = slotsNeeded * settings.defaultBasePrice;
+      const availablePurse = team.remainingPurse - budgetReserved;
+      
+      if (priceDiff > availablePurse) {
+        toast.error(`Insufficient budget in ${team.name}! Max possible price: ₹${oldAmount + availablePurse}L`);
+        return;
+      }
+    }
+
+    // Increment validation
+    if (newAmount % settings.bidIncrement !== 0 && newAmount !== player.basePrice && newAmount !== settings.defaultBasePrice) {
+      toast.error(`Price must be a multiple of ₹${settings.bidIncrement}L (or base price)`);
+      return;
+    }
+
+    const teamId = player.soldTo;
+
+    set((s) => ({
+      saleHistory: s.saleHistory.map(sr => 
+        sr.playerId === playerId ? { ...sr, amount: newAmount } : sr
+      ),
+      players: s.players.map(p => 
+        p.id === playerId ? { ...p, soldPrice: newAmount } : p
+      ),
+      teams: s.teams.map(t => 
+        t.id === teamId ? { ...t, remainingPurse: t.remainingPurse - priceDiff } : t
+      ),
+    }));
+
+    api.updatePlayer(playerId, { soldPrice: newAmount }).catch(console.error);
+    api.updateSaleRecord(playerId, { amount: newAmount }).catch(console.error);
+    
+    const updatedTeam = get().teams.find(t => t.id === teamId);
+    if (updatedTeam) {
+      api.updateTeam(updatedTeam.id, { remainingPurse: updatedTeam.remainingPurse }).catch(console.error);
+    }
+  },
+
   resetAuction: () =>
     set((s) => ({
       saleHistory: [],
@@ -575,8 +685,100 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         shuffledOrder: [],
         currentIndex: -1,
         showRules: false,
+        currentRound: 0,
+        roundHistory: [],
       },
     })),
+
+  completeRound: () => {
+    const { players, auction, settings } = get();
+    // Gather all currently unsold players
+    const remainingUnsold = players.filter((p) => p.status === "unsold" || p.status === "active");
+    if (remainingUnsold.length === 0) {
+      set((s) => ({
+         auction: { ...s.auction, status: "completed", currentPlayerId: null }
+      }));
+      return;
+    }
+
+    const nextRound = auction.currentRound + 1;
+    const unsoldIds = remainingUnsold.map(p => p.id);
+    const newShuffled = shuffle(unsoldIds);
+    const firstId = newShuffled[0];
+    const firstPlayer = players.find(p => p.id === firstId);
+
+    if (firstPlayer?.category === "Icon" && firstPlayer.videoLink) {
+      usePresentationStore.getState().pushSlide({
+        type: "video",
+        videoUrl: firstPlayer.videoLink,
+        title: firstPlayer.name,
+      });
+    }
+
+    set((s) => ({
+      players: s.players.map((p) =>
+        p.id === firstId ? { ...p, status: "active" } : (p.status === "active" ? { ...p, status: "unsold" } : p)
+      ),
+      auction: {
+        ...s.auction,
+        currentRound: nextRound,
+        shuffledOrder: newShuffled,
+        currentIndex: 0,
+        currentPlayerId: firstId,
+        currentBid: firstPlayer?.basePrice || settings.defaultBasePrice,
+        currentBidderId: null,
+        bidHistory: [],
+        roundHistory: [...s.auction.roundHistory, { round: nextRound, shuffledOrder: newShuffled }],
+      },
+    }));
+    
+    // Sync
+    api.updateAuctionState(get().auction).catch(console.error);
+    api.updatePlayer(firstId, { status: "active" }).catch(console.error);
+  },
+
+  setRound: (roundNum) => {
+    const { auction, players, settings } = get();
+    const roundData = auction.roundHistory.find(r => r.round === roundNum);
+    if (!roundData) return;
+
+    // Find first unsold player in that round's shuffle
+    let firstUnsoldIdx = 0;
+    while (firstUnsoldIdx < roundData.shuffledOrder.length) {
+      const pid = roundData.shuffledOrder[firstUnsoldIdx];
+      const p = players.find(pl => pl.id === pid);
+      if (p && (p.status === "unsold" || p.status === "active")) break;
+      firstUnsoldIdx++;
+    }
+
+    if (firstUnsoldIdx >= roundData.shuffledOrder.length) {
+      // All players sold in this round? Just show the last one
+      firstUnsoldIdx = roundData.shuffledOrder.length - 1;
+    }
+
+    const targetId = roundData.shuffledOrder[firstUnsoldIdx];
+    const targetPlayer = players.find(p => p.id === targetId);
+
+    set((s) => ({
+       players: s.players.map(p => {
+         if (p.id === targetId) {
+           return p.status === "sold" ? p : { ...p, status: "active" };
+         }
+         return p.status === "active" ? { ...p, status: "unsold" } : p;
+       }),
+       auction: {
+         ...s.auction,
+         currentRound: roundNum,
+         shuffledOrder: roundData.shuffledOrder,
+         currentIndex: firstUnsoldIdx,
+         currentPlayerId: targetId,
+         currentBid: targetPlayer?.basePrice || settings.defaultBasePrice,
+         currentBidderId: null,
+         bidHistory: [],
+       }
+    }));
+    api.updateAuctionState(get().auction).catch(console.error);
+  },
 
   restoreDefaults: () => {
     localStorage.removeItem(SYNC_KEY);
@@ -593,6 +795,8 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         shuffledOrder: [],
         currentIndex: -1,
         showRules: false,
+        currentRound: 0,
+        roundHistory: [],
       },
     }));
   },

@@ -45,6 +45,14 @@ export interface BidEntry {
   timestamp: number;
 }
 
+export interface SaleRecord {
+  playerId: string;
+  teamId: string;
+  amount: number;
+  bidHistory: BidEntry[];
+  round: number;
+}
+
 export interface AuctionState {
   currentPlayerId: string | null;
   status: "idle" | "active" | "paused" | "completed";
@@ -54,6 +62,8 @@ export interface AuctionState {
   shuffledOrder: string[];
   currentIndex: number;
   showRules: boolean;
+  currentRound: number;
+  roundHistory: { round: number; shuffledOrder: string[] }[];
 }
 
 export type UserRole = "admin" | "auctioneer" | "manager" | "viewer";

@@ -1,6 +1,6 @@
 import { useAuctionStore } from "@/store/auctionStore";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, Check, ArrowLeft, Upload, FileSpreadsheet, LayoutGrid, List, RotateCcw, Edit2, Loader2, Eye, ChevronLeft, ChevronRight, X, Phone, Search } from "lucide-react";
+import { Plus, Trash2, Check, ArrowLeft, Upload, FileSpreadsheet, LayoutGrid, List, RotateCcw, Edit2, Loader2, Eye, ChevronLeft, ChevronRight, X, Phone, Search, Download } from "lucide-react";
 import { uploadImage } from "@/lib/upload";
 import { SafeImage } from "@/components/SafeImage";
 import { useState, useRef, useEffect } from "react";
@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { exportToPdf } from "@/lib/pdfExport";
+import { exportPointsTable, exportToPdf } from "@/lib/pdfExport";
 import PlayerSlide from "@/components/PlayerSlide";
+import PlayerPreviewSlide from "@/components/presentation/PlayerPreviewSlide";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -77,7 +78,7 @@ function PlayerForm({
     if (!file) return;
     setIsUploading(true);
     try {
-      const url = await uploadImage(file);
+      const url = await uploadImage(file, { embed: true });
       setForm((f) => ({ ...f, image: url }));
     } catch (err) {
       console.error("Upload failed", err);
@@ -638,11 +639,26 @@ function PlayerGallery({ players, onClose }: { players: any[]; onClose: () => vo
   const handleExportPdf = async () => {
     setIsExporting(true);
     try {
-      // We give the hidden elements unique IDs
       const ids = players.map(p => `pdf-player-${p.id}`);
       const fileName = `MSL-PLAYER-PROFILES-${new Date().toISOString().slice(0, 10)}.pdf`;
-      await exportToPdf(ids, fileName, "landscape");
-      toast.success("PDF exported successfully!");
+      await exportToPdf(ids, fileName, { orientation: "landscape" });
+      toast.success("All profiles exported successfully!");
+    } catch (err) {
+      console.error("PDF export failed", err);
+      toast.error("Failed to export PDF");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleSingleExportPdf = async () => {
+    setIsExporting(true);
+    try {
+      const currentPlayer = players[currentIndex];
+      const id = `pdf-player-${currentPlayer.id}`;
+      const fileName = `MSL-PLAYER-${currentPlayer.name.replace(/\s+/g, '_').toUpperCase()}.pdf`;
+      await exportToPdf([id], fileName, { orientation: "landscape" });
+      toast.success("Player profile exported!");
     } catch (err) {
       console.error("PDF export failed", err);
       toast.error("Failed to export PDF");
@@ -677,8 +693,18 @@ function PlayerGallery({ players, onClose }: { players: any[]; onClose: () => vo
           variant="outline" 
           size="sm" 
           disabled={isExporting}
-          onClick={handleExportPdf}
+          onClick={handleSingleExportPdf}
           className="ml-4 h-8 gap-2 bg-white/5 border-white/10 hover:bg-white/10 text-white"
+        >
+          {isExporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+          {isExporting ? "Exporting..." : "Export This PDF"}
+        </Button>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          disabled={isExporting}
+          onClick={handleExportPdf}
+          className="ml-2 h-8 gap-2 bg-primary/10 border-primary/20 hover:bg-primary/20 text-primary"
         >
           {isExporting ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />}
           {isExporting ? "Generating PDF..." : "Export All PDF"}
@@ -717,10 +743,8 @@ function PlayerGallery({ players, onClose }: { players: any[]; onClose: () => vo
             transition={{ type: "spring", damping: 20, stiffness: 100 }}
             className="w-full h-full"
           >
-            <PlayerSlide 
+            <PlayerPreviewSlide 
               player={players[currentIndex]} 
-              previewMode={true} 
-              showContact={true}
             />
           </motion.div>
         </AnimatePresence>
@@ -742,11 +766,12 @@ function PlayerGallery({ players, onClose }: { players: any[]; onClose: () => vo
         </div>
       </div>
 
+
       {/* Hidden container for PDF generation */}
       <div className="fixed -left-[5000px] top-0">
         {players.map(p => (
-           <div key={p.id} id={`pdf-player-${p.id}`} className="w-[1280px] bg-black overflow-visible">
-              <PlayerSlide player={p} previewMode={true} showContact={true} />
+           <div key={p.id} id={`pdf-player-${p.id}`} className="w-[1920px] h-[1080px] bg-[#050505] overflow-hidden">
+              <PlayerPreviewSlide player={p} isStatic={true} />
            </div>
         ))}
       </div>

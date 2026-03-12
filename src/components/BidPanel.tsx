@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Undo2, History } from "lucide-react";
 
 export default function BidPanel() {
-  const { teams, auction, placeBid, undoBid, settings } = useAuctionStore();
+  const { teams, players, auction, placeBid, undoBid, settings } = useAuctionStore();
+  const currentPlayer = players.find(p => p.id === auction.currentPlayerId);
+  const isLocked = currentPlayer?.status === 'sold' || currentPlayer?.status === 'unsold';
   const increment = settings?.bidIncrement || 100;
   const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({});
 
@@ -60,9 +62,9 @@ export default function BidPanel() {
             return (
               <motion.div
                 key={t.id}
-                whileHover={canAfford ? { scale: 1.02, y: -2 } : {}}
-                whileTap={canAfford ? { scale: 0.98 } : {}}
-                onClick={() => canAfford && handleBid(t.id, nextBid)}
+                whileHover={canAfford && !isLocked ? { scale: 1.02, y: -2 } : {}}
+                whileTap={canAfford && !isLocked ? { scale: 0.98 } : {}}
+                onClick={() => canAfford && !isLocked && handleBid(t.id, nextBid)}
                 className={`group relative rounded-xl border transition-all duration-300 p-2.5 cursor-pointer select-none ${
                   isHighest
                     ? "border-primary bg-primary/10 shadow-[0_0_20px_rgba(234,179,8,0.2)] ring-1 ring-primary/40"
@@ -99,14 +101,15 @@ export default function BidPanel() {
                     <input
                       type="number"
                       placeholder="Jump"
-                      className="bg-transparent border-none w-full px-2 text-xs focus:ring-0 placeholder:text-muted-foreground/50 transition-all text-center font-bold"
+                      disabled={isLocked}
+                      className="bg-transparent border-none w-full px-2 text-xs focus:ring-0 placeholder:text-muted-foreground/50 transition-all text-center font-bold disabled:opacity-50"
                       value={customVal}
                       onChange={(e) => setCustomAmounts(prev => ({ ...prev, [t.id]: e.target.value }))}
                     />
                     <button
-                      disabled={!isValidCustom}
-                      onClick={() => isValidCustom && handleBid(t.id, customNum)}
-                      className={`px-2 transition-colors border-l border-border/20 ${isValidCustom ? 'text-primary hover:text-primary-foreground hover:bg-primary' : 'text-muted-foreground/30'}`}
+                      disabled={!isValidCustom || isLocked}
+                      onClick={() => isValidCustom && !isLocked && handleBid(t.id, customNum)}
+                      className={`px-2 transition-colors border-l border-border/20 ${isValidCustom && !isLocked ? 'text-primary hover:text-primary-foreground hover:bg-primary' : 'text-muted-foreground/30'}`}
                     >
                       🚀
                     </button>
