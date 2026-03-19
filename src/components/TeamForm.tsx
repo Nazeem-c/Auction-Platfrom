@@ -24,6 +24,7 @@ export type TeamFormData = {
   iconPlayerPhoto: string;
   color: string;
   purse: string;
+  championships: string;
 };
 
 const emptyForm: TeamFormData = {
@@ -34,6 +35,7 @@ const emptyForm: TeamFormData = {
   iconPlayerPhoto: "",
   color: "210 90% 55%",
   purse: "5000",
+  championships: "0",
 };
 
 
@@ -240,17 +242,29 @@ export default function TeamForm({ onSubmit, initialData, onDelete }: TeamFormPr
         </div>
 
         {/* Purse */}
-        <div className="space-y-1.5">
-          <Label>Team Purse (₹L) *</Label>
-          <Input 
-            type="number" 
-            value={form.purse} 
-            onChange={(e) => update("purse", e.target.value)} 
-            placeholder="5000" 
-            min={0} 
-            required
-          />
-          {errors.purse && <p className="text-destructive text-xs">{errors.purse}</p>}
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label>Purse (₹L) *</Label>
+            <Input 
+              type="number" 
+              value={form.purse} 
+              onChange={(e) => update("purse", e.target.value)} 
+              placeholder="5000" 
+              min={0} 
+              required
+            />
+            {errors.purse && <p className="text-destructive text-xs">{errors.purse}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <Label>Championships</Label>
+            <Input 
+              type="number" 
+              value={form.championships} 
+              onChange={(e) => update("championships", e.target.value)} 
+              placeholder="0" 
+              min={0} 
+            />
+          </div>
         </div>
       </div>
 

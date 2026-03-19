@@ -1,3 +1,4 @@
+import TeamPresentationSlide from "@/components/TeamPresentationSlide";
 import { useAuctionStore } from "@/store/auctionStore";
 import { usePresentationStore } from "@/store/presentationStore";
 import { useTournamentStore } from "@/store/tournamentStore";
@@ -279,9 +280,12 @@ export default function PresentPage() {
       case "fixture-reveal":
         return <FixtureRevealSlide key="fixture-reveal" revealIndex={currentSlide.revealIndex || 0} />;
 
-      case "fullscreen-image":
-        return currentSlide.imageUrl ? (
-          <FullscreenImageSlide key="fullscreen-image" imageUrl={currentSlide.imageUrl} />
+      case "team-presentation":
+        return currentSlide.teamId ? (
+          <TeamPresentationSlide 
+            key={`team-pres-${currentSlide.teamId}`} 
+            team={teams.find(t => t.id === currentSlide.teamId)!} 
+          />
         ) : null;
 
       case "auction":
@@ -304,6 +308,14 @@ export default function PresentPage() {
             player={currentPlayer}
             currentBid={auction.currentBid}
             bidderTeam={currentBidder}
+          />
+        ) : null;
+
+      case "fullscreen-image":
+        return currentSlide.imageUrl ? (
+          <FullscreenImageSlide 
+            key="fullscreen-image" 
+            imageUrl={currentSlide.imageUrl} 
           />
         ) : null;
 
@@ -335,19 +347,51 @@ export default function PresentPage() {
       <AnimatePresence>
         {auction.showRules && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="absolute inset-0 z-[100] flex items-center justify-center p-12 bg-black/60 backdrop-blur-md"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-[100] flex items-center justify-center p-8 bg-black/80 backdrop-blur-xl"
           >
-            <div className="w-full h-full bg-card/90 border-2 border-primary/30 rounded-3xl p-16 shadow-2xl relative overflow-hidden flex flex-col">
-              <h1 className="text-5xl font-display font-bold text-primary mb-8 border-b border-primary/20 pb-6">
-                ലേല നിയമങ്ങൾ | AUCTION RULES
-              </h1>
-              <div className="w-full flex-grow overflow-auto pr-4">
+            {/* Animated Ambient Glow for the background */}
+            <div className="absolute inset-0 overflow-hidden pointer-events-none">
+              <div className="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] bg-blue-500/10 rounded-full blur-[120px] animate-pulse" />
+              <div className="absolute -bottom-[10%] -right-[10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px] animate-pulse" style={{ animationDelay: '2s' }} />
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 30 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 30 }}
+              transition={{ type: "spring", damping: 20, stiffness: 100 }}
+              className="w-full max-w-6xl h-full max-h-[90vh] bg-[#0A0A0A] border-2 border-white/10 rounded-[2.5rem] p-12 shadow-[0_0_100px_rgba(0,0,0,0.8)] relative overflow-hidden flex flex-col"
+            >
+              {/* Top Accent Bar */}
+              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
+              
+              <div className="flex flex-col mb-10 shrink-0">
+                <motion.div 
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.2 }}
+                  className="flex items-center gap-4 mb-2"
+                >
+                  <div className="h-8 w-1.5 bg-primary rounded-full" />
+                  <span className="text-primary font-black uppercase tracking-[0.4em] text-sm">Official Guidelines</span>
+                </motion.div>
+                <h1 className="text-6xl font-black text-white uppercase tracking-tighter leading-none flex flex-wrap gap-x-6 items-baseline">
+                  ലേല നിയമങ്ങൾ <span className="text-2xl text-white/40 tracking-[0.2em]">| AUCTION RULES</span>
+                </h1>
+              </div>
+
+              <div className="w-full flex-grow overflow-auto pr-6 custom-scrollbar">
                 <RulesDisplay />
               </div>
-            </div>
+
+              {/* Decorative MSL Logo in background */}
+              <div className="absolute -bottom-20 -right-20 opacity-[0.03] select-none pointer-events-none">
+                <h2 className="text-[20rem] font-black leading-none">MSL</h2>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

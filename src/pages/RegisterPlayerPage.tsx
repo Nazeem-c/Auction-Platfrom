@@ -19,6 +19,7 @@ const RegisterPlayerPage = () => {
     role: "Forward",
     location: "",
     previous_team: "",
+    jersey_size: "",
   });
 
   const update = (key: string, value: string) => setForm((f) => ({ ...f, [key]: value }));
@@ -50,6 +51,7 @@ const RegisterPlayerPage = () => {
         role: form.role,
         location: form.location.trim() || null,
         previous_team: form.previous_team.trim() || null,
+        jersey_size: form.jersey_size.trim() || null,
         image_url,
       });
 
@@ -65,7 +67,7 @@ const RegisterPlayerPage = () => {
 
   const resetForm = () => {
     setSubmitted(false);
-    setForm({ name: "", phone: "", age: "", role: "Forward", location: "", previous_team: "" });
+    setForm({ name: "", phone: "", age: "", role: "Forward", location: "", previous_team: "", jersey_size: "" });
     setImageFile(null);
   };
 
@@ -143,6 +145,12 @@ const RegisterPlayerPage = () => {
             <div className="space-y-1.5">
               <Label>Last Season Team Name</Label>
               <Input value={form.previous_team} onChange={(e) => update("previous_team", e.target.value)} placeholder="e.g. FC United" maxLength={100} />
+            </div>
+
+            {/* Jersey Size */}
+            <div className="space-y-1.5">
+              <Label>Jersey Size</Label>
+              <Input value={form.jersey_size} onChange={(e) => update("jersey_size", e.target.value)} placeholder="e.g. XL" maxLength={10} />
             </div>
 
             {/* Player Photo */}

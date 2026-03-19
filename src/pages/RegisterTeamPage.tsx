@@ -18,6 +18,7 @@ const RegisterTeamPage = () => {
       iconPlayerPhoto: data.iconPlayerPhoto,
       color: data.color,
       purse: parseInt(data.purse),
+      championships: parseInt(data.championships || "0"),
     });
     setSubmitted(true);
   };

@@ -23,7 +23,78 @@ function AnimatedNumber({ value }: { value: number }) {
   return <motion.span>{display}</motion.span>;
 }
 
+// Helper to create circular status text
+function CircularStamp({ 
+  text, 
+  logo, 
+  color = "yellow", 
+  logoBg = "bg-black/40" 
+}: { 
+  text: string; 
+  logo?: string; 
+  color?: "yellow" | "red";
+  logoBg?: string;
+}) {
+  const isRed = color === "red";
+  const textColor = isRed ? "fill-red-500" : "fill-yellow-400";
+  const borderColor = isRed ? "border-red-500" : "border-yellow-400";
+  const shadowColor = isRed ? "shadow-[0_0_50px_rgba(220,38,38,0.4)]" : "shadow-[0_0_50px_rgba(234,179,8,0.4)]";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 2, rotate: 10 }}
+      animate={{ opacity: 1, scale: 1, rotate: 0 }}
+      transition={{ type: "spring", damping: 15, stiffness: 150 }}
+      className="relative w-48 h-48 flex items-center justify-center"
+    >
+      {/* Rotating Text Ring */}
+      <motion.svg
+        viewBox="0 0 200 200"
+        className="absolute inset-0 w-full h-full"
+        animate={{ rotate: 360 }}
+        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+      >
+        <path
+          id="circlePath"
+          d="M 100, 100 m -75, 0 a 75,75 0 1,1 150,0 a 75,75 0 1,1 -150,0"
+          fill="none"
+        />
+        <text className={`text-[18px] font-black uppercase tracking-[0.2em] ${textColor}`}>
+          <textPath href="#circlePath" startOffset="0%">
+            {text} • {text} • {text} • {text}
+          </textPath>
+        </text>
+      </motion.svg>
+
+      {/* Center Logo/Icon */}
+      <div className={`relative w-24 h-24 rounded-full border-[4px] ${borderColor} ${logoBg} backdrop-blur-md flex items-center justify-center p-4 overflow-hidden ${shadowColor}`}>
+        {logo ? (
+          <SafeImage src={logo} alt="Status" className="w-full h-full object-contain" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+             <div className={`w-3 h-3 rounded-full ${isRed ? 'bg-red-500' : 'bg-yellow-400'} animate-pulse`} />
+          </div>
+        )}
+      </div>
+
+      {/* Outer Glow Ring */}
+      <div className={`absolute inset-4 rounded-full border border-dashed ${isRed ? 'border-red-500/30' : 'border-yellow-400/30'} animate-spin-slow`} />
+    </motion.div>
+  );
+}
+
 export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previewMode = false, showContact = false }: Props) {
+  // Enhanced Bid Animation State
+  const [biddingPulse, setBiddingPulse] = useState(false);
+  
+  useEffect(() => {
+    if (currentBid > 0) {
+      setBiddingPulse(true);
+      const timer = setTimeout(() => setBiddingPulse(false), 600);
+      return () => clearTimeout(timer);
+    }
+  }, [currentBid]);
+
   // Use player's role/position for the top-right pill
   const pillText = player.role.toUpperCase();
 
@@ -77,6 +148,14 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
         }
         .animate-sweep {
           animation: sweep 4s infinite ease-in-out;
+        }
+        @keyframes sweep-gold {
+          0% { transform: translateX(-150%) skewX(-15deg); opacity: 0; }
+          50% { opacity: 0.8; }
+          100% { transform: translateX(150%) skewX(-15deg); opacity: 0; }
+        }
+        .animate-sweep-gold {
+          animation: sweep-gold 1s ease-out;
         }
         @keyframes float {
           0%, 100% { transform: translateY(0); }
@@ -159,13 +238,16 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
                  transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
                  className="relative w-full h-[120%] -mb-2 pointer-events-none flex items-end justify-center drop-shadow-[0_20px_50px_rgba(0,0,0,0.7)]"
                >
-                <div className="w-full aspect-[4/5] bg-card/40 rounded-3xl overflow-hidden border-2 border-gold/30 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] relative group">
+                <motion.div 
+                  layoutId={`player-image-${player.id}`}
+                  className="w-full aspect-[4/5] bg-card/40 rounded-3xl overflow-hidden border-2 border-gold/30 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] relative group"
+                >
                 <SafeImage 
                   src={player.image} 
                   className="w-full h-full object-cover object-top transition-all duration-700 group-hover:scale-105" 
                   alt={player.name} 
                 />
-                </div>
+                </motion.div>
                </motion.div>
                {/* Fade from side to blend image with right side */}
                <div className={`absolute inset-y-0 right-0 w-32 bg-gradient-to-r from-transparent to-${colors.cardInnerBg.replace('bg-', '')} z-10`} />
@@ -211,7 +293,7 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.5 }}
-                  className={`flex items-center gap-3 ${colors.nameColor1} font-black text-sm md:text-base tracking-widest uppercase py-4 border-y border-[#1A0505]/10`}
+                  className={`flex items-center gap-3 ${colors.nameColor1} font-black text-sm md:text-base tracking-widest uppercase py-4 border-t border-[#1A0505]/10`}
                 >
                   <span>{player.role}</span>
                   {/* <span className="opacity-30">•</span>
@@ -266,35 +348,24 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
                 {player.status === "sold" && player.soldPrice && (
                   <motion.div
                     key="sold-stamp"
-                    initial={{ opacity: 0, scale: 3, rotate: -45 }}
-                    animate={{ opacity: 1, scale: 1, rotate: -15 }}
-                    transition={{ type: "spring", damping: 12, stiffness: 200 }}
                     className="absolute top-4 left-4 z-50 pointer-events-none"
                   >
-                    <div className="relative w-36 h-36 rounded-full border-[6px] border-yellow-400 border-double bg-yellow-400/10 backdrop-blur-sm flex flex-col items-center justify-center shadow-[0_0_50px_rgba(234,179,8,0.4),inset_0_0_30px_rgba(234,179,8,0.2)]">
-                      <div className="absolute inset-2 rounded-full border border-yellow-400/30 border-dashed" />
-                      <span className="text-3xl font-black text-yellow-400 uppercase tracking-[0.3em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]">SOLD</span>
-                      <div className="mt-1 flex flex-col items-center">
-                         <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-yellow-400/50 bg-black/40 mb-1">
-                           <SafeImage src={bidderTeam?.logo} alt="Team" className="w-full h-full object-contain" />
-                         </div>
-                         <span className="text-xl font-black text-white bg-yellow-600 px-3 py-0.5 rounded-full shadow-lg">₹{player.soldPrice}</span>
-                      </div>
-                    </div>
+                    <CircularStamp 
+                      text={`SOLD • ${bidderTeam?.name || 'SOLD'}`} 
+                      logo={bidderTeam?.logo} 
+                      color="yellow" 
+                    />
                   </motion.div>
                 )}
                 {player.status === "unsold" && (
                   <motion.div
                     key="unsold-stamp"
-                    initial={{ opacity: 0, scale: 3, rotate: 45 }}
-                    animate={{ opacity: 1, scale: 1, rotate: 15 }}
-                    transition={{ type: "spring", damping: 12, stiffness: 200 }}
                     className="absolute top-4 left-4 z-50 pointer-events-none"
                   >
-                    <div className="relative w-36 h-36 rounded-full border-[6px] border-red-500 border-double bg-red-600/10 backdrop-blur-sm flex flex-col items-center justify-center shadow-[0_0_50px_rgba(220,38,38,0.4),inset_0_0_30px_rgba(220,38,38,0.2)]">
-                      <div className="absolute inset-2 rounded-full border border-red-500/30 border-dashed" />
-                      <span className="text-2xl font-black text-red-500 uppercase tracking-[0.2em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]">UNSOLD</span>
-                    </div>
+                    <CircularStamp 
+                      text="UNSOLD • UNSOLD • UNSOLD" 
+                      color="red" 
+                    />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -309,7 +380,7 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full max-w-[1000px] h-[16vh] shrink-0 bg-gradient-to-r from-yellow-400 via-orange-500 to-yellow-500 rounded-2xl p-[3px] shadow-[0_10px_40px_rgba(255,170,0,0.15)] z-10"
+          className={`relative w-full max-w-[1000px] h-[16vh] shrink-0 bg-gradient-to-r from-yellow-400 via-orange-500 to-yellow-500 rounded-2xl p-[3px] shadow-[0_10px_40px_rgba(255,170,0,0.15)] z-10 transition-shadow duration-500 ${biddingPulse ? 'shadow-[0_0_80px_rgba(234,179,8,0.4)]' : ''}`}
         >
            <div className="relative w-full h-full bg-[#1A0505] rounded-[14px] overflow-hidden flex flex-row px-8 py-4 items-center gap-8 justify-between">
               {/* Red Swirl Background */}
@@ -321,21 +392,47 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
               {/* Current Bid Area */}
               <motion.div 
                 key={`${player.id}-${currentBid}`}
-                initial={{ scale: 1.05 }}
-                animate={{ scale: 1 }}
+                initial={{ scale: 1 }}
+                animate={biddingPulse ? { 
+                  scale: [1, 1.15, 1],
+                  rotate: [0, -1, 1, 0]
+                } : {}}
+                transition={{ duration: 0.6, ease: "backOut" }}
                 className="z-10 flex-1 bg-white/5 rounded-2xl p-4 px-6 border border-white/10 flex flex-col justify-center shadow-xl backdrop-blur-sm relative overflow-hidden h-full"
               >
                  <motion.div 
                   initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="absolute inset-0 bg-yellow-500/10 pointer-events-none" 
+                  animate={biddingPulse ? { opacity: [0, 1, 0] } : { opacity: 0.1 }}
+                  className="absolute inset-0 bg-yellow-500/30 pointer-events-none" 
                  />
+
+                 {/* Gold Sweep on change */}
+                 {biddingPulse && (
+                   <div className="absolute inset-0 overflow-hidden">
+                      <div className="absolute inset-y-0 w-full bg-gradient-to-r from-transparent via-yellow-400/20 to-transparent animate-sweep-gold" />
+                   </div>
+                 )}
+
                  <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
                  <span className="text-yellow-500/80 text-[10px] font-black uppercase tracking-[0.25em] mb-1">Current Bid</span>
                  
                  <div className="text-5xl font-black text-white tracking-tighter flex items-end leading-none">
                     <span className="text-2xl mb-1 opacity-50 mr-1">₹</span>
-                    <AnimatedNumber value={currentBid} />
+                    <div className="relative">
+                      <AnimatedNumber value={currentBid} />
+                      <AnimatePresence>
+                        {biddingPulse && (
+                          <motion.span
+                            initial={{ opacity: 0.5, y: 0, scale: 1 }}
+                            animate={{ opacity: 0, y: -50, scale: 1.5 }}
+                            exit={{ opacity: 0 }}
+                            className="absolute inset-0 text-yellow-500 pointer-events-none"
+                          >
+                            <AnimatedNumber value={currentBid} />
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </div>
                  </div>
               </motion.div>
 
@@ -369,6 +466,13 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
          </motion.div>
       )}
       
+      <div className="absolute bottom-6 left-8 flex items-center gap-4 text-white/10 font-black uppercase tracking-[0.5em] text-[10px] z-20">
+        <span>MSL 2026</span>
+        <div className="w-1 h-1 rounded-full bg-white/10" />
+        <span>Live Presentation</span>
+        <div className="w-1 h-1 rounded-full bg-white/10" />
+        <span className="opacity-50">© <span className="text-yellow-500/80">ENZEE CREATIONS</span></span>
+      </div>
     </motion.div>
   );
 }

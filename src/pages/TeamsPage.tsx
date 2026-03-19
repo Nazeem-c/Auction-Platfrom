@@ -48,6 +48,7 @@ export default function TeamsPage() {
         iconPlayerPhoto: data.iconPlayerPhoto,
         color: data.color,
         purse: parseInt(data.purse),
+        championships: parseInt(data.championships || "0"),
       });
       toast.success(`${data.name} updated successfully!`);
       setIsEditDialogOpen(false);
@@ -68,10 +69,17 @@ export default function TeamsPage() {
     if (manualAssignTeam && selectedPlayerId && bidAmount) {
       const amount = parseInt(bidAmount);
       const settings = useAuctionStore.getState().settings;
+      const player = players.find(p => p.id === selectedPlayerId);
+      if (!player) return;
       
       // Strict Validation before store call
       if (manualAssignTeam.players.length >= settings.maxPlayersPerTeam) {
         toast.error(`Team is already full!`);
+        return;
+      }
+
+      if (amount < player.basePrice) {
+        toast.error(`Bid must be at least ₹${player.basePrice}L`);
         return;
       }
 
@@ -81,6 +89,11 @@ export default function TeamsPage() {
 
       if (amount > maxPossible) {
         toast.error(`Insufficient budget! Max allowed: ₹${maxPossible}L`);
+        return;
+      }
+
+      if (amount % settings.bidIncrement !== 0 && amount !== player.basePrice && amount !== settings.defaultBasePrice) {
+        toast.error(`Bid must be a multiple of ₹${settings.bidIncrement}L`);
         return;
       }
 
@@ -94,7 +107,30 @@ export default function TeamsPage() {
 
   const handleUpdatePrice = () => {
     if (editingPlayerPrice && newPrice) {
-      updateSalePrice(editingPlayerPrice.playerId, parseInt(newPrice));
+      const amount = parseInt(newPrice);
+      const oldAmount = editingPlayerPrice.currentPrice;
+      const priceDiff = amount - oldAmount;
+      const player = players.find(p => p.id === editingPlayerPrice.playerId);
+      const team = teams.find(t => t.id === player?.soldTo);
+      const settings = useAuctionStore.getState().settings;
+
+      if (amount < (player?.basePrice || 0)) {
+        toast.error(`Price cannot be lower than base price: ₹${player?.basePrice}L`);
+        return;
+      }
+
+      if (team && priceDiff > 0) {
+        const slotsNeeded = Math.max(0, settings.maxPlayersPerTeam - team.players.length);
+        const budgetReserved = slotsNeeded * settings.defaultBasePrice;
+        const available = team.remainingPurse - budgetReserved;
+        
+        if (priceDiff > available) {
+          toast.error(`Insufficient budget! Team ${team.name} only has ₹${available}L available.`);
+          return;
+        }
+      }
+
+      updateSalePrice(editingPlayerPrice.playerId, amount);
       toast.success("Price updated successfully!");
       setEditingPlayerPrice(null);
       setNewPrice("");
@@ -389,15 +425,23 @@ export default function TeamsPage() {
                 
                 const amount = parseInt(bidAmount);
                 const settings = useAuctionStore.getState().settings;
+                const player = players.find(p => p.id === selectedPlayerId);
+                if (!player) return true;
                 
                 // Max Players Check
                 if (manualAssignTeam.players.length >= settings.maxPlayersPerTeam) return true;
                 
+                // Min Price Check
+                if (amount < player.basePrice) return true;
+
                 // Budget Check
                 const slotsNeeded = Math.max(0, settings.maxPlayersPerTeam - (manualAssignTeam.players.length + 1));
                 const budgetReserved = slotsNeeded * settings.defaultBasePrice;
                 const maxPossible = manualAssignTeam.remainingPurse - budgetReserved;
                 if (amount > maxPossible) return true;
+
+                // Increment Check (optional but helps UI be strict)
+                if (amount % settings.bidIncrement !== 0 && amount !== player.basePrice && amount !== settings.defaultBasePrice) return true;
                 
                 return false;
               })()}
@@ -475,9 +519,26 @@ export default function TeamsPage() {
           <DialogFooter className="mt-6">
             <Button variant="ghost" onClick={() => setEditingPlayerPrice(null)} className="rounded-xl flex-1">Cancel</Button>
             <Button 
-              className="gradient-gold text-black font-bold rounded-xl flex-1 shadow-lg"
+              className="gradient-gold text-black font-bold rounded-xl flex-1 shadow-lg disabled:opacity-30 disabled:grayscale disabled:cursor-not-allowed"
               onClick={handleUpdatePrice}
-              disabled={!newPrice}
+              disabled={!newPrice || (() => {
+                const amount = parseInt(newPrice);
+                const oldAmount = editingPlayerPrice?.currentPrice || 0;
+                const priceDiff = amount - oldAmount;
+                const player = players.find(p => p.id === editingPlayerPrice?.playerId);
+                const team = teams.find(t => t.id === player?.soldTo);
+                const settings = useAuctionStore.getState().settings;
+                
+                if (player && amount < player.basePrice) return true;
+                
+                if (team && priceDiff > 0) {
+                    const slotsNeeded = Math.max(0, settings.maxPlayersPerTeam - team.players.length);
+                    const budgetReserved = slotsNeeded * settings.defaultBasePrice;
+                    const available = team.remainingPurse - budgetReserved;
+                    if (priceDiff > available) return true;
+                }
+                return false;
+              })()}
             >
               Update Price
             </Button>
@@ -501,6 +562,7 @@ export default function TeamsPage() {
                   iconPlayerPhoto: editingTeam.iconPlayerPhoto || "",
                   color: editingTeam.color,
                   purse: editingTeam.purse.toString(),
+                  championships: (editingTeam.championships || 0).toString(),
                 }}
                 onSubmit={handleEditSubmit}
                 onDelete={handleDeleteTeam}

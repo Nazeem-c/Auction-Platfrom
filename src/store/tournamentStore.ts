@@ -28,7 +28,7 @@ export interface TeamStanding {
   lost: number;
   drawn: number;
   points: number;
-  nrr: number;
+  gd: number;
 }
 
 interface TournamentState {
@@ -131,7 +131,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => ({
           lost: 0,
           drawn: 0,
           points: 0,
-          nrr: 0,
+          gd: 0,
         };
         initialStandings[teamId] = standing;
         try {
@@ -194,7 +194,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => ({
 
           if (f.winnerId === teamId) {
             won++;
-            points += 2;
+            points += 3;
           } else if (f.winnerId === null && f.status === 'completed') {
             drawn++;
             points += 1;
@@ -202,9 +202,6 @@ export const useTournamentStore = create<TournamentState>((set, get) => ({
             lost++;
           }
         });
-
-        // Simple NRR for now: (Total Scored - Total Conceded) / total games
-        const nrr = teamFixtures.length > 0 ? (totalScored - totalConceded) / 10 : 0; // Dividing by 10 as a scaling factor for readability
 
         newStandings[teamId] = {
           id: `s-${teamId}`,
@@ -214,7 +211,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => ({
           lost,
           drawn,
           points,
-          nrr,
+          gd: totalScored - totalConceded,
         };
 
         // Persist standing

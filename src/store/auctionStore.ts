@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { Player, Team, AuctionState, SaleRecord, BidEntry, GlobalSettings } from "@/types/auction";
 
 import { api } from "@/services/api";
-import { mockPlayers, mockTeams } from "@/data/mockData";
 import { usePresentationStore } from "./presentationStore";
 import { toast } from "sonner";
 
@@ -26,24 +25,24 @@ function applyIncomingState(payload: any) {
   if (state.players && Array.isArray(state.players)) {
     state.players = state.players.map((p: Player) => {
       if (!p.playerId) {
-        const mockMatch = mockPlayers.find(m => m.id === p.id);
-        return { ...p, playerId: mockMatch?.playerId || `MSL26${String(Math.floor(Math.random() * 900) + 100)}` };
+        return { ...p, playerId: `MSL26${String(Math.floor(Math.random() * 900) + 100)}` };
       }
       return p;
     });
   }
 
-  // Ensure auction state has new round fields
+  // Ensure auction state has essential fields
   if (state.auction) {
     state.auction = {
       currentRound: 1,
       roundHistory: [],
+      shuffledOrder: [],
+      currentIndex: -1,
       ...state.auction,
     };
-    // Ensure roundHistory is at least an empty array if missing in state.auction
-    if (!state.auction.roundHistory) {
-      state.auction.roundHistory = [];
-    }
+    // Ensure critical arrays are at least empty if missing
+    if (!state.auction.roundHistory) state.auction.roundHistory = [];
+    if (!state.auction.shuffledOrder) state.auction.shuffledOrder = [];
   }
 
   try {
@@ -87,9 +86,15 @@ function broadcastState(state: Pick<AuctionStore, "players" | "teams" | "auction
   syncChannel?.postMessage(payload);
 
   try {
-    localStorage.setItem(SYNC_KEY, JSON.stringify(payload));
+    const stringified = JSON.stringify(payload);
+    // localStorage limit is typically 5MB. If payload is too large, skip it.
+    if (stringified.length > 4 * 1024 * 1024) {
+      console.warn("Payload too large for localStorage sync. Relying on API for persistence.");
+      return;
+    }
+    localStorage.setItem(SYNC_KEY, stringified);
   } catch (e) {
-    // localStorage full or unavailable
+    console.error("LocalStorage sync failed:", e);
   }
 }
 
@@ -111,10 +116,10 @@ interface AuctionStore {
   auction: AuctionState;
   saleHistory: SaleRecord[];
   settings: GlobalSettings;
-  
+
   // DB actions
   hydrateStore: (players: Player[], teams: Team[], settings: GlobalSettings) => void;
-  
+
   // Player actions
   addPlayer: (p: Omit<Player, "id" | "status" | "soldPrice" | "soldTo">) => void;
   updatePlayer: (id: string, p: Partial<Player>) => void;
@@ -134,7 +139,6 @@ interface AuctionStore {
   markUnsold: () => void;
   undoLastSale: () => void;
   resetAuction: () => void;
-  restoreDefaults: () => void;
   toggleRules: (show?: boolean) => void;
   completeRound: () => void;
   setRound: (round: number) => void;
@@ -170,7 +174,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     roundHistory: [],
   },
 
-  hydrateStore: (players, teams, settings) => 
+  hydrateStore: (players, teams, settings) =>
     set({ players, teams, settings }),
 
   addPlayer: (p: Omit<Player, "id" | "status" | "soldPrice" | "soldTo">) => {
@@ -188,6 +192,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
           previousTeam: p.previousTeam || "",
           paymentScreenshot: p.paymentScreenshot || "",
           phone: p.phone || "",
+          jerseySize: p.jerseySize || "",
         },
       ],
     }));
@@ -198,7 +203,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
 
   updatePlayer: (id, updates) => {
     set((s) => ({
-      players: s.players.map((p) => 
+      players: s.players.map((p) =>
         p.id === id ? { ...p, ...updates } : p
       ),
     }));
@@ -238,14 +243,20 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     set((s) => ({
       teams: [...s.teams, newTeam],
     }));
-    api.addTeam(newTeam).catch(console.error);
+    api.addTeam(newTeam).catch((err) => {
+      console.error(err);
+      toast.error("Failed to save team to database. Image might be too large.");
+    });
   },
 
   updateTeam: (id, updates) => {
     set((s) => ({
       teams: s.teams.map((t) => (t.id === id ? { ...t, ...updates } : t)),
     }));
-    api.updateTeam(id, updates).catch(console.error);
+    api.updateTeam(id, updates).catch((err) => {
+      console.error(err);
+      toast.error("Failed to update team in database.");
+    });
   },
 
   removeTeam: (id) => {
@@ -317,6 +328,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         bidHistory: [],
       },
     }));
+    broadcastState(get());
   },
 
   prevPlayer: () => {
@@ -339,6 +351,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         bidHistory: [],
       },
     }));
+    broadcastState(get());
   },
 
   randomPlayer: () => {
@@ -347,7 +360,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       const p = players.find(pl => pl.id === id);
       return p && (p.status === "unsold" || p.status === "active");
     });
-    
+
     if (unsoldInShuffle.length === 0) return;
     const randId = unsoldInShuffle[Math.floor(Math.random() * unsoldInShuffle.length)];
     const rand = players.find(p => p.id === randId)!;
@@ -374,6 +387,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         bidHistory: [],
       },
     }));
+    broadcastState(get());
   },
 
   placeBid: (teamId, amount) => {
@@ -383,7 +397,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     const team = teams.find((t) => t.id === teamId);
     const player = players.find((p) => p.id === auction.currentPlayerId);
     if (!team || !player || player.status !== "active") return;
-    
+
     const isFirstBid = auction.bidHistory.length === 0;
     if (!isFirstBid && amount <= auction.currentBid) return;
     if (isFirstBid && amount < auction.currentBid) return;
@@ -412,6 +426,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         bidHistory: [...s.auction.bidHistory, entry],
       },
     }));
+    broadcastState(get());
   },
 
   undoBid: () => {
@@ -441,6 +456,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       }));
     }
     api.updateAuctionState(get().auction).catch(console.error);
+    broadcastState(get());
   },
 
   sellPlayer: () => {
@@ -453,6 +469,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       amount: auction.currentBid,
       bidHistory: [...auction.bidHistory],
       round: auction.currentRound || 1,
+      timestamp: Date.now(),
     };
     set((s) => ({
       saleHistory: [...s.saleHistory, saleRecord],
@@ -475,10 +492,10 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
 
     // Sync sale to backend
     api.addSaleRecord(saleRecord).catch(console.error);
-    api.updatePlayer(auction.currentPlayerId, { 
-      status: "sold", 
-      soldPrice: auction.currentBid, 
-      soldTo: auction.currentBidderId 
+    api.updatePlayer(auction.currentPlayerId, {
+      status: "sold",
+      soldPrice: auction.currentBid,
+      soldTo: auction.currentBidderId
     }).catch(console.error);
 
     const updatedTeam = get().teams.find((t) => t.id === auction.currentBidderId);
@@ -489,6 +506,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         bidHistory: updatedTeam.bidHistory
       }).catch(console.error);
     }
+    broadcastState(get());
   },
 
   markUnsold: () => {
@@ -500,6 +518,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       ),
     }));
     api.updatePlayer(auction.currentPlayerId, { status: "unsold" }).catch(console.error);
+    broadcastState(get());
   },
 
   undoLastSale: () => {
@@ -538,6 +557,8 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     }));
 
     api.updatePlayer(lastSale.playerId, { status: "active", soldPrice: null, soldTo: null }).catch(console.error);
+    api.deleteSaleRecord(lastSale.id || lastSale.playerId).catch(console.error);
+    
     const updatedTeam = get().teams.find((t) => t.id === lastSale.teamId);
     if (updatedTeam) {
       api.updateTeam(updatedTeam.id, {
@@ -546,6 +567,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       }).catch(console.error);
     }
     api.updateAuctionState(get().auction).catch(console.error);
+    broadcastState(get());
   },
 
   manualAssignPlayer: (teamId, playerId, amount) => {
@@ -554,7 +576,11 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     const team = teams.find(t => t.id === teamId);
     if (!player || !team) return;
 
-    // Squad Size Validation
+    // Status & Squad Size Validation
+    if (player.status === "sold") {
+      toast.error(`Player ${player.name} is already sold!`);
+      return;
+    }
     if (team.players.length >= settings.maxPlayersPerTeam) {
       toast.error(`Team ${team.name} is full (${settings.maxPlayersPerTeam} players max)`);
       return;
@@ -570,9 +596,14 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       return;
     }
 
-    // Increment Validation (optional but user asked for it)
-    if (amount % settings.bidIncrement !== 0 && amount !== settings.defaultBasePrice) {
-      toast.error(`Bid must be a multiple of ₹${settings.bidIncrement}L (or base price ₹${settings.defaultBasePrice}L)`);
+    // Increment & Min Price Validation
+    if (amount < player.basePrice) {
+      toast.error(`Amount must be at least the player's base price: ₹${player.basePrice}L`);
+      return;
+    }
+
+    if (amount % settings.bidIncrement !== 0 && amount !== player.basePrice && amount !== settings.defaultBasePrice) {
+      toast.error(`Bid must be a multiple of ₹${settings.bidIncrement}L (or base price)`);
       return;
     }
 
@@ -583,6 +614,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       amount,
       bidHistory: [],
       round: auction.currentRound || 1,
+      timestamp: Date.now(),
     };
 
     set((s) => ({
@@ -595,10 +627,10 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       teams: s.teams.map((t) =>
         t.id === teamId
           ? {
-              ...t,
-              remainingPurse: t.remainingPurse - amount,
-              players: [...t.players, playerId],
-            }
+            ...t,
+            remainingPurse: t.remainingPurse - amount,
+            players: [...t.players, playerId],
+          }
           : t
       ),
     }));
@@ -617,6 +649,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         players: updatedTeam.players,
       }).catch(console.error);
     }
+    broadcastState(get());
   },
 
   updateSalePrice: (playerId, newAmount) => {
@@ -627,6 +660,11 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     const team = teams.find(t => t.id === player.soldTo);
     if (!team) return;
 
+    if (newAmount < player.basePrice) {
+      toast.error(`Price cannot be lower than player's base price: ₹${player.basePrice}L`);
+      return;
+    }
+
     const oldAmount = player.soldPrice || 0;
     const priceDiff = newAmount - oldAmount;
 
@@ -635,7 +673,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       const slotsNeeded = Math.max(0, settings.maxPlayersPerTeam - team.players.length);
       const budgetReserved = slotsNeeded * settings.defaultBasePrice;
       const availablePurse = team.remainingPurse - budgetReserved;
-      
+
       if (priceDiff > availablePurse) {
         toast.error(`Insufficient budget in ${team.name}! Max possible price: ₹${oldAmount + availablePurse}L`);
         return;
@@ -651,44 +689,84 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     const teamId = player.soldTo;
 
     set((s) => ({
-      saleHistory: s.saleHistory.map(sr => 
+      saleHistory: s.saleHistory.map(sr =>
         sr.playerId === playerId ? { ...sr, amount: newAmount } : sr
       ),
-      players: s.players.map(p => 
+      players: s.players.map(p =>
         p.id === playerId ? { ...p, soldPrice: newAmount } : p
       ),
-      teams: s.teams.map(t => 
+      teams: s.teams.map(t =>
         t.id === teamId ? { ...t, remainingPurse: t.remainingPurse - priceDiff } : t
       ),
     }));
 
     api.updatePlayer(playerId, { soldPrice: newAmount }).catch(console.error);
     api.updateSaleRecord(playerId, { amount: newAmount }).catch(console.error);
-    
+
     const updatedTeam = get().teams.find(t => t.id === teamId);
     if (updatedTeam) {
       api.updateTeam(updatedTeam.id, { remainingPurse: updatedTeam.remainingPurse }).catch(console.error);
     }
+    broadcastState(get());
   },
 
-  resetAuction: () =>
+  resetAuction: async () => {
+    const { players, teams, settings, saleHistory } = get();
+
+    // 1. Prepare Reset State
+    const resetAuctionState: AuctionState = {
+      currentPlayerId: null,
+      status: "idle",
+      currentBid: settings.defaultBasePrice,
+      currentBidderId: null,
+      bidHistory: [],
+      shuffledOrder: [],
+      currentIndex: -1,
+      showRules: false,
+      currentRound: 0,
+      roundHistory: [],
+    };
+
+    // 2. Perform Local Reset
     set((s) => ({
       saleHistory: [],
       players: s.players.map((p) => ({ ...p, status: "unsold" as const, soldPrice: null, soldTo: null })),
       teams: s.teams.map((t) => ({ ...t, remainingPurse: t.purse, players: [], bidHistory: [] })),
-      auction: {
-        currentPlayerId: null,
-        status: "idle",
-        currentBid: s.settings.defaultBasePrice,
-        currentBidderId: null,
-        bidHistory: [],
-        shuffledOrder: [],
-        currentIndex: -1,
-        showRules: false,
-        currentRound: 0,
-        roundHistory: [],
-      },
-    })),
+      auction: resetAuctionState,
+    }));
+
+    // 3. Sync to Backend (Optimistic UI already updated local state)
+    try {
+      // Clear Sale History (Delete all records)
+      await Promise.all(saleHistory.map(s => {
+        const recordId = s.id || s.playerId; // Fallback to playerId if id missing, though json-server usually provides it
+        return api.deleteSaleRecord(recordId);
+      }));
+
+      // Reset Players
+      await Promise.all(players.map(p => api.updatePlayer(p.id, {
+        status: "unsold",
+        soldPrice: null,
+        soldTo: null
+      })));
+
+      // Reset Teams
+      await Promise.all(teams.map(t => api.updateTeam(t.id, {
+        remainingPurse: t.purse,
+        players: [],
+        bidHistory: []
+      })));
+
+      // Reset Auction State
+      await api.updateAuctionState(resetAuctionState);
+
+      broadcastState(get());
+      toast.success("Auction has been fully reset");
+    } catch (error) {
+      console.error("Failed to fully reset auction on server:", error);
+      toast.error("Auction reset locally, but failed to sync with server. Please refresh.");
+    }
+  },
 
   completeRound: () => {
     const { players, auction, settings } = get();
@@ -696,7 +774,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     const remainingUnsold = players.filter((p) => p.status === "unsold" || p.status === "active");
     if (remainingUnsold.length === 0) {
       set((s) => ({
-         auction: { ...s.auction, status: "completed", currentPlayerId: null }
+        auction: { ...s.auction, status: "completed", currentPlayerId: null }
       }));
       return;
     }
@@ -731,10 +809,11 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         roundHistory: [...s.auction.roundHistory, { round: nextRound, shuffledOrder: newShuffled }],
       },
     }));
-    
+
     // Sync
     api.updateAuctionState(get().auction).catch(console.error);
     api.updatePlayer(firstId, { status: "active" }).catch(console.error);
+    broadcastState(get());
   },
 
   setRound: (roundNum) => {
@@ -760,46 +839,26 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     const targetPlayer = players.find(p => p.id === targetId);
 
     set((s) => ({
-       players: s.players.map(p => {
-         if (p.id === targetId) {
-           return p.status === "sold" ? p : { ...p, status: "active" };
-         }
-         return p.status === "active" ? { ...p, status: "unsold" } : p;
-       }),
-       auction: {
-         ...s.auction,
-         currentRound: roundNum,
-         shuffledOrder: roundData.shuffledOrder,
-         currentIndex: firstUnsoldIdx,
-         currentPlayerId: targetId,
-         currentBid: targetPlayer?.basePrice || settings.defaultBasePrice,
-         currentBidderId: null,
-         bidHistory: [],
-       }
+      players: s.players.map(p => {
+        if (p.id === targetId) {
+          return p.status === "sold" ? p : { ...p, status: "active" };
+        }
+        return p.status === "active" ? { ...p, status: "unsold" } : p;
+      }),
+      auction: {
+        ...s.auction,
+        currentRound: roundNum,
+        shuffledOrder: roundData.shuffledOrder,
+        currentIndex: firstUnsoldIdx,
+        currentPlayerId: targetId,
+        currentBid: targetPlayer?.basePrice || settings.defaultBasePrice,
+        currentBidderId: null,
+        bidHistory: [],
+      }
     }));
     api.updateAuctionState(get().auction).catch(console.error);
   },
 
-  restoreDefaults: () => {
-    localStorage.removeItem(SYNC_KEY);
-    set((s) => ({
-      players: mockPlayers,
-      teams: mockTeams,
-      saleHistory: [],
-      auction: {
-        currentPlayerId: null,
-        status: "idle",
-        currentBid: s.settings.defaultBasePrice,
-        currentBidderId: null,
-        bidHistory: [],
-        shuffledOrder: [],
-        currentIndex: -1,
-        showRules: false,
-        currentRound: 0,
-        roundHistory: [],
-      },
-    }));
-  },
 
   updateSettings: (newSettings) => {
     const updated = { ...get().settings, ...newSettings };

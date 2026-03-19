@@ -13,6 +13,7 @@ import PlayersPage from "@/pages/PlayersPage";
 import TeamsPage from "@/pages/TeamsPage";
 import AuctionPage from "@/pages/AuctionPage";
 import ResultsPage from "@/pages/ResultsPage";
+import AnalysisPage from "@/pages/AnalysisPage";
 import TournamentPage from "@/pages/TournamentPage";
 import SpectatorPage from "@/pages/SpectatorPage";
 import PresentPage from "@/pages/PresentPage";
@@ -45,19 +46,45 @@ const DataProvider = ({ children }: { children: React.ReactNode }) => {
           api.getPlayers(),
           api.getTeams(),
           api.getAuctionState(),
-          api.getSaleHistory(),
+          api.getSaleHistory().catch(() => []),
           api.getSettings(),
         ]);
         if (mounted) {
           const auction = {
             currentRound: 1,
             roundHistory: [],
+            shuffledOrder: [],
+            currentIndex: -1,
+            currentBid: settings?.defaultBasePrice || 100,
+            currentBidderId: null,
+            bidHistory: [],
+            status: "idle",
+            showRules: false,
             ...auctionState,
           };
           // Ensure roundHistory is an array even after spread
           if (!auction.roundHistory) auction.roundHistory = [];
+          if (!auction.shuffledOrder) auction.shuffledOrder = [];
+          if (auction.currentIndex === undefined) auction.currentIndex = -1;
           
-          useAuctionStore.setState({ players, teams, auction, saleHistory, settings });
+          // Fix for potential structural mismatch from legacy data
+          if ((auction as any).currentBiddingPlayerId && !auction.currentPlayerId) {
+            auction.currentPlayerId = (auction as any).currentBiddingPlayerId;
+          }
+          
+          useAuctionStore.setState({ 
+            players: players || [], 
+            teams: teams || [], 
+            auction, 
+            saleHistory: saleHistory || [], 
+            settings: settings || {
+              id: "global",
+              defaultBasePrice: 100,
+              bidIncrement: 100,
+              maxPlayersPerTeam: 9,
+              defaultTeamPurse: 5000
+            } 
+          });
           setInitialized(true);
           setIsLoading(false);
         }
@@ -87,7 +114,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <DataProvider>
           <Routes>
             {/* Public routes */}
@@ -106,6 +133,7 @@ const App = () => (
             <Route path="/teams" element={<ProtectedRoute><AppLayout><TeamsPage /></AppLayout></ProtectedRoute>} />
             <Route path="/auction" element={<ProtectedRoute><AuctionPage /></ProtectedRoute>} />
             <Route path="/results" element={<ProtectedRoute><AppLayout><ResultsPage /></AppLayout></ProtectedRoute>} />
+            <Route path="/analysis" element={<ProtectedRoute><AppLayout><AnalysisPage /></AppLayout></ProtectedRoute>} />
             <Route path="/tournament" element={<ProtectedRoute><AppLayout><TournamentPage /></AppLayout></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><AppLayout><SettingsPage /></AppLayout></ProtectedRoute>} />
 

@@ -9,6 +9,7 @@ const navItems = [
   { to: "/presenter", icon: Monitor, label: "Presenter" },
   { to: "/tournament", icon: Trophy, label: "Tournament" },
   { to: "/results", icon: Trophy, label: "Results" },
+  { to: "/analysis", icon: Presentation, label: "Analysis" },
   { to: "/settings", icon: Settings, label: "Settings" },
 ];
 

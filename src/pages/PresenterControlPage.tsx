@@ -253,8 +253,25 @@ export default function PresenterControlPage() {
                       })
                     }
                   >
-                    <Presentation size={14} />
-                    <span className="text-[10px] font-bold uppercase">Push</span>
+                    <span className="text-[10px] font-bold uppercase">Squad</span>
+                  </Button>
+                  <Button
+                    variant={
+                      isActive("team-presentation") && currentSlide.teamId === team.id
+                        ? "default"
+                        : "outline"
+                    }
+                    size="sm"
+                    className={`gap-2 ${isActive("team-presentation") && currentSlide.teamId === team.id ? '' : 'border-primary/30 text-amber-500 hover:bg-amber-500/5 border-amber-500/30'}`}
+                    onClick={() =>
+                      pushSlide({
+                        type: "team-presentation",
+                        teamId: team.id,
+                        title: team.name,
+                      })
+                    }
+                  >
+                    <span className="text-[10px] font-bold uppercase">Team</span>
                   </Button>
                 </div>
               );
@@ -384,8 +401,26 @@ export default function PresenterControlPage() {
                       }
                     >
                       {p.image && (
-                        <div className="w-12 h-12 rounded-lg bg-muted overflow-hidden border border-white/10 shrink-0">
-                          <SafeImage src={p.image} alt={p.name} className="w-full h-full object-cover" />
+                        <div 
+                          className="w-12 h-12 rounded-lg bg-muted overflow-hidden border border-white/10 shrink-0 cursor-pointer relative group/img"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (currentSlide.type === "fullscreen-image" && currentSlide.imageUrl === p.image) {
+                              pushSlide({ type: "video", videoUrl: p.videoLink, title: p.name });
+                            } else {
+                              pushSlide({
+                                type: "fullscreen-image",
+                                imageUrl: p.image,
+                              });
+                            }
+                          }}
+                        >
+                          <SafeImage src={p.image} alt={p.name} className="w-full h-full object-cover transition-transform group-hover/img:scale-110" />
+                          {currentSlide.type === "fullscreen-image" && currentSlide.imageUrl === p.image && (
+                            <div className="absolute inset-0 bg-primary/40 flex items-center justify-center backdrop-blur-[2px]">
+                              <Eye size={16} className="text-white" />
+                            </div>
+                          )}
                         </div>
                       )}
                       <div className="flex flex-col items-start overflow-hidden">

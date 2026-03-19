@@ -237,13 +237,21 @@ export default function SquadPresentationSlide({ teamId }: Props) {
         </div>
 
         {/* Global Footer */}
+        <div className="absolute bottom-6 left-8 flex items-center gap-4 text-white/10 font-black uppercase tracking-[0.5em] text-[10px] z-20">
+          <span>MSL 2026</span>
+          <div className="w-1 h-1 rounded-full bg-white/10" />
+          <span>Live Presentation</span>
+          <div className="w-1 h-1 rounded-full bg-white/10" />
+          <span className="opacity-50">© <span className="text-yellow-500/80">ENZEE CREATIONS</span></span>
+        </div>
+        
         <motion.div 
           initial={{ opacity: 0 }}
           animate={{ opacity: 0.2 }}
           transition={{ delay: 2 }}
           className="mt-16 flex flex-col items-center"
         >
-           <p className="text-[10px] font-black text-white/40 tracking-[0.5em] uppercase">Mahi Super League | Official Squad Registry</p>
+           <p className="text-[10px] font-black text-white/40 tracking-[0.5em] uppercase px-4 text-center">Mahi Super League | Official Squad Registry</p>
         </motion.div>
       </div>
     </div>

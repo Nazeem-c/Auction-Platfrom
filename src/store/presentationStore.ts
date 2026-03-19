@@ -25,6 +25,7 @@ export type SlideType =
   | "standings"
   | "thank-you"
   | "fixture-reveal"
+  | "team-presentation"
   | "fullscreen-image";
 
 export interface PresentationSlide {
@@ -45,6 +46,7 @@ export interface PresentationSlide {
     spinningTeamId: string | null;
     targetPool: 'A' | 'B' | null;
   };
+  playerId?: string; // for identifying the player in any slide (for layoutId)
 }
 
 interface PresentationStore {

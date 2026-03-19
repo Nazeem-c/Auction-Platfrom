@@ -47,7 +47,7 @@ export default function AuctionPage() {
 
   const currentPlayer = players.find((p) => p.id === auction.currentPlayerId);
   const currentBidder = teams.find((t) => t.id === auction.currentBidderId);
-  const idxAtEnd = auction.currentIndex === auction.shuffledOrder.length - 1;
+  const idxAtEnd = auction.currentIndex === (auction.shuffledOrder || []).length - 1;
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -167,7 +167,7 @@ export default function AuctionPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {saleHistory.length > 0 && (
+          {Array.isArray(saleHistory) && saleHistory.length > 0 && (
             <Button variant="outline" size="sm" className="gap-2 border-destructive/50 text-destructive hover:bg-destructive/10" onClick={undoLastSale}>
               <Undo2 size={16} /> Undo Sale ({saleHistory.length})
             </Button>

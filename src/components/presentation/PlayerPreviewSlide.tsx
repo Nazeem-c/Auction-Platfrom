@@ -44,7 +44,10 @@ export default function PlayerPreviewSlide({ player, isStatic = false }: Props) 
               {/* Gold Glow behind image */}
               <div className="absolute -inset-10 bg-yellow-500/20 blur-[60px] rounded-[4rem] opacity-30 group-hover:opacity-50 transition-opacity duration-700" />
               
-              <div className="relative w-full h-full rounded-[4rem] overflow-hidden border-2 border-white/10 bg-black/40 shadow-2xl backdrop-blur-sm">
+              <motion.div 
+                layoutId={`player-image-${player.id}`}
+                className="relative w-full h-full rounded-[4rem] overflow-hidden border-2 border-white/10 bg-black/40 shadow-2xl backdrop-blur-sm"
+              >
                  <SafeImage 
                    src={player.image} 
                    className="w-full h-full object-cover object-top" 
@@ -76,7 +79,7 @@ export default function PlayerPreviewSlide({ player, isStatic = false }: Props) 
 
                  {/* Corner Accent */}
                  <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-yellow-500/10 to-transparent pointer-events-none" />
-              </div>
+              </motion.div>
            </motion.div>
         </div>
 
@@ -111,7 +114,6 @@ export default function PlayerPreviewSlide({ player, isStatic = false }: Props) 
                className="grid grid-cols-2 gap-y-10 gap-x-16"
              >
                <InfoItem icon={<MapPin size={18} />} label="Location" value={player.location || "N/A"} />
-               <InfoItem icon={<User size={18} />} label="Age" value={player.age ? `${player.age} Years` : "N/A"} />
                <InfoItem icon={<Calendar size={18} />} label="Exp" value={player.previousTeam || "N/A"} />
                <InfoItem icon={<Phone size={18} />} label="Contact" value={player.phone || "N/A"} />
             </motion.div>

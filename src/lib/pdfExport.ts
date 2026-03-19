@@ -65,115 +65,276 @@ export async function exportToPdf(
         finalWidth = finalHeight * canvasAspect;
       }
     } else {
-       finalWidth = pageWidth;
-       finalHeight = pageHeight;
+      finalWidth = pageWidth;
+      finalHeight = pageHeight;
     }
 
     const xOffset = (pageWidth - finalWidth) / 2;
     const yOffset = (pageHeight - finalHeight) / 2;
 
     doc.addImage(imgData, "PNG", xOffset, yOffset, finalWidth, finalHeight, undefined, 'FAST');
+
+    // Link Preservation Logic: Scan elements for <a> tags and overlay them as PDF links
+    const links = element.querySelectorAll('a');
+    links.forEach(link => {
+      const rect = link.getBoundingClientRect();
+      const parentRect = element.getBoundingClientRect();
+      
+      // Calculate relative position (0 to 1)
+      const relX = (rect.left - parentRect.left) / parentRect.width;
+      const relY = (rect.top - parentRect.top) / parentRect.height;
+      const relW = rect.width / parentRect.width;
+      const relH = rect.height / parentRect.height;
+
+      // Map to PDF coordinates (accounting for image scaling and offsets)
+      const pdfLinkX = xOffset + (relX * finalWidth);
+      const pdfLinkY = yOffset + (relY * finalHeight);
+      const pdfLinkW = relW * finalWidth;
+      const pdfLinkH = relH * finalHeight;
+
+      if (link.href && (link.href.startsWith('http') || link.href.startsWith('mailto') || link.href.startsWith('tel') || link.href.startsWith('wa.me'))) {
+        doc.link(pdfLinkX, pdfLinkY, pdfLinkW, pdfLinkH, { url: link.href });
+      }
+    });
   }
 
   doc.save(filename);
 }
 
 /**
- * Programmatic Squad Poster (Non-image based)
+ * Helper to get Base64 data from URL for jsPDF
  */
-export function exportSquadPoster(team: any, players: any[]) {
+async function getImageData(url: string): Promise<string> {
+  if (!url) return "";
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "Anonymous";
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL("image/png"));
+      } else {
+        resolve("");
+      }
+    };
+    img.onerror = () => resolve("");
+    img.src = url;
+  });
+}
+
+/**
+ * High-Fidelity Programmatic Squad Poster (Zero-clipping, Perfect alignment)
+ * This is the ultimate alternative to screenshot-based export.
+ */
+export async function exportSquadPoster(team: any, players: any[]) {
   const doc = new jsPDF({
     orientation: "landscape",
     unit: "mm",
     format: "a4",
   });
 
-  const gold = [234, 179, 8];
-  const darkBg = [10, 10, 10];
-  const cardBg = [25, 25, 25];
-  const white = [255, 255, 255];
+  const mslYellow = [234, 179, 8]; // yellow-600/500
+  const slate900 = [15, 23, 42];
+  const slate400 = [148, 163, 184];
+  const zinc100 = [244, 244, 245];
 
   const width = 297;
   const height = 210;
 
-  // Background
-  doc.setFillColor(darkBg[0], darkBg[1], darkBg[2]);
+  // 1. Background (White)
+  doc.setFillColor(255, 255, 255);
   doc.rect(0, 0, width, height, 'F');
-
-  // Top Bar
-  doc.setFillColor(gold[0], gold[1], gold[2]);
-  doc.rect(0, 0, width, 12, 'F');
-  doc.setTextColor(0, 0, 0);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  doc.text(`${team.name.toUpperCase()} - OFFICIAL SQUAD POSTER`, width / 2, 8, { align: "center" });
-
-  // Team Name
-  doc.setTextColor(white[0], white[1], white[2]);
-  doc.setFontSize(36);
-  doc.text(team.name.toUpperCase(), 30, 35);
   
-  doc.setFontSize(12);
-  doc.setTextColor(gold[0], gold[1], gold[2]);
-  doc.text("MSL 2026 OFFICIAL ENTRY", 30, 42);
-
-  const startY = 60;
-  let currentX = 30;
-  let currentY = startY;
-  const cardW = 45;
-  const cardH = 50;
-  const colGap = 10;
-  const rowGap = 15;
-
-  // Icon Player
-  if (team.iconPlayerName) {
-    doc.setFillColor(cardBg[0], cardBg[1], cardBg[2]);
-    doc.roundedRect(currentX, currentY, cardW, cardH, 3, 3, 'F');
-    doc.setDrawColor(gold[0], gold[1], gold[2]);
-    doc.setLineWidth(0.5);
-    doc.roundedRect(currentX, currentY, cardW, cardH, 3, 3, 'D');
-
-    doc.setTextColor(gold[0], gold[1], gold[2]);
-    doc.setFontSize(8);
-    doc.text("ICON", currentX + cardW/2, currentY + 8, { align: "center" });
-    
-    doc.setTextColor(white[0], white[1], white[2]);
-    doc.setFontSize(10);
-    doc.text(team.iconPlayerName.toUpperCase(), currentX + cardW/2, currentY + cardH - 12, { align: "center" });
-    
-    currentX += cardW + colGap;
+  // Subtle Tech Grid (Dots)
+  doc.setFillColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+  for (let x = 10; x < width; x += 20) {
+    for (let y = 10; y < height; y += 20) {
+      doc.circle(x, y, 0.1, 'F');
+    }
   }
 
-  // Players
-  players.forEach((p, idx) => {
-    if (currentX + cardW > width - 20) {
-      currentX = 30;
-      currentY += cardH + rowGap;
+  // 2. Header Section
+  const teamLogoData = await getImageData(team.logo);
+  if (teamLogoData) {
+    doc.addImage(teamLogoData, "PNG", 20, 15, 22, 22);
+  } else {
+    doc.setDrawColor(200, 200, 200);
+    doc.rect(20, 15, 22, 22, 'D');
+  }
+
+  doc.setTextColor(slate900[0], slate900[1], slate900[2]);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(32);
+  doc.text("SQUAD ", 50, 28);
+  doc.setTextColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+  doc.text("LIST", 94, 28);
+
+  doc.setTextColor(slate400[0], slate400[1], slate400[2]);
+  doc.setFontSize(10);
+  doc.setFont("helvetica", "normal");
+  doc.text(`${team.name.toUpperCase()}  |  MSL 2026`, 50, 35);
+
+  // Official Badge
+  doc.setFillColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+  doc.rect(width - 60, 15, 40, 6, 'F');
+  doc.setTextColor(0, 0, 0);
+  doc.setFontSize(7);
+  doc.setFont("helvetica", "bold");
+  doc.text("OFFICIAL SQUAD ENTRY", width - 40, 19, { align: "center" });
+
+  // 3. Icon Player (Prominent)
+  const iconP = players.find(p => p.name === team.iconPlayerName);
+  const gridStartX = 20; // Align with the Icon player's X
+  const gridStartY = 55;
+  const iconW = 40;
+  const iconH = 65;
+  const iconGap = 10;
+  
+  const iconX = gridStartX;
+  const iconY = gridStartY;
+
+  if (team.iconPlayerName || team.iconPlayerPhoto) {
+    // Card BG
+    doc.setFillColor(zinc100[0], zinc100[1], zinc100[2]);
+    doc.roundedRect(iconX, iconY, iconW, iconH, 5, 5, 'F');
+    doc.setDrawColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+    doc.setLineWidth(0.5);
+    doc.roundedRect(iconX, iconY, iconW, iconH, 5, 5, 'D');
+
+    // Photo
+    const iconPhotoData = await getImageData(team.iconPlayerPhoto);
+    if (iconPhotoData) {
+      // Create a masked or simple box
+      doc.addImage(iconPhotoData, "JPEG", iconX + 2, iconY + 2, iconW - 4, iconH - 22, undefined, 'FAST');
     }
 
-    doc.setFillColor(cardBg[0], cardBg[1], cardBg[2]);
-    doc.roundedRect(currentX, currentY, cardW, cardH, 2, 2, 'F');
-
-    doc.setTextColor(150, 150, 150);
+    // Badge
+    doc.setFillColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+    doc.rect(iconX + 10, iconY + (iconH - 25), 20, 4, 'F');
+    doc.setTextColor(0, 0, 0);
     doc.setFontSize(6);
-    doc.text(p.role.toUpperCase(), currentX + 5, currentY + 8);
+    doc.text("ICON", iconX + 20, iconY + (iconH - 22), { align: "center" });
 
-    doc.setTextColor(white[0], white[1], white[2]);
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "bold");
-    doc.text(p.name.toUpperCase(), currentX + cardW/2, currentY + cardH - 12, { align: "center" });
+    // Name
+    doc.setTextColor(slate900[0], slate900[1], slate900[2]);
+    doc.setFontSize(10);
+    doc.text(team.iconPlayerName?.toUpperCase() || "TBD", iconX + 20, iconY + (iconH - 12), { align: "center" });
 
-    doc.setTextColor(gold[0], gold[1], gold[2]);
-    doc.setFontSize(8);
-    doc.text(`₹${p.soldPrice}L`, currentX + cardW/2, currentY + cardH - 5, { align: "center" });
+    // Details (Size/Ph)
+    if (iconP) {
+      doc.setFillColor(0, 0, 0);
+      doc.roundedRect(iconX + 10, iconY + (iconH - 8), 20, 4, 1, 1, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(6);
+      doc.text(`SIZE: ${iconP.jerseySize || "NA"}`, iconX + 20, iconY + (iconH - 5), { align: "center" });
+      
+      if (iconP.phone) {
+        doc.setTextColor(slate400[0], slate400[1], slate400[2]);
+        doc.setFontSize(5);
+        doc.text(`PH: ${iconP.phone}`, iconX + 20, iconY + (iconH - 1), { align: "center" });
+      }
+    }
+  }
 
-    currentX += cardW + colGap;
-  });
+  // 4. Regular Players Grid (Left Aligned)
+  const pW = 32;
+  const pH = 55;
+  const gapX = 8;
+  const gapY = 12;
 
-  // Footer
-  doc.setTextColor(80, 80, 80);
+  const regularPlayers = players.filter(p => p.name !== team.iconPlayerName);
+  
+  // Starting position logic: If icon exists, start regular players after it.
+  // Otherwise, start from the left margin.
+  let currentGridX = team.iconPlayerName ? gridStartX + iconW + iconGap : gridStartX;
+  let currentGridY = gridStartY;
+
+  for (let i = 0; i < regularPlayers.length; i++) {
+    const p = regularPlayers[i];
+    
+    // Check if we need to wrap to next row
+    if (currentGridX + pW > width - 20) {
+      currentGridX = gridStartX;
+      currentGridY += pH + gapY;
+    }
+
+    const px = currentGridX;
+    const py = currentGridY;
+
+    // Increment X for next card
+    currentGridX += pW + gapX;
+
+    // Card BG
+    doc.setFillColor(zinc100[0], zinc100[1], zinc100[2]);
+    doc.roundedRect(px, py, pW, pH, 3, 3, 'F');
+
+    // Photo (Placeholder or Image)
+    const pPhotoData = await getImageData(p.image);
+    if (pPhotoData) {
+      doc.addImage(pPhotoData, "JPEG", px + 1, py + 1, pW - 2, pH - 20, undefined, 'FAST');
+    }
+
+    // Role Badge
+    doc.setFillColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+    doc.rect(px + 4, py + (pH - 22), pW - 8, 3, 'F');
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(5);
+    doc.text(p.role.toUpperCase(), px + pW/2, py + (pH - 19.8), { align: "center" });
+
+    // Name
+    doc.setTextColor(slate900[0], slate900[1], slate900[2]);
+    doc.setFontSize(7);
+    doc.text(p.name.toUpperCase(), px + pW/2, py + (pH - 13), { align: "center", maxWidth: pW - 2 });
+
+    // Price
+    doc.setTextColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+    doc.setFontSize(7);
+    doc.text(`₹${p.soldPrice}L`, px + pW/2, py + (pH - 9), { align: "center" });
+
+    // Size/Ph
+    if (p.jerseySize || p.phone) {
+      doc.setFillColor(0, 0, 0);
+      doc.roundedRect(px + 4, py + (pH - 6), pW - 8, 3, 0.5, 0.5, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(5);
+      doc.text(`SZ: ${p.jerseySize || "NA"}`, px + pW/2, py + (pH - 3.8), { align: "center" });
+      
+      if (p.phone) {
+        doc.setTextColor(slate400[0], slate400[1], slate400[2]);
+        doc.setFontSize(4);
+        doc.text(`PH: ${p.phone}`, px + pW/2, py + (pH - 0.5), { align: "center" });
+      }
+    }
+  }
+
+  // 5. Footer & WhatsApp Button
+  const footerY = height - 25;
+  doc.setDrawColor(240, 240, 240);
+  doc.line(20, footerY, width - 20, footerY);
+
+  // MSL Branding
+  doc.setTextColor(slate400[0], slate400[1], slate400[2]);
   doc.setFontSize(8);
-  doc.text(`Generated on ${new Date().toLocaleDateString()} | MSL 2026`, width / 2, height - 10, { align: "center" });
+  doc.text("MAHI SUPER LEAGUE OFFICIAL CERTIFICATION 2026", 20, footerY + 8);
+  doc.setFontSize(6);
+  doc.text(`REGISTRY AUTHENTICATED: ${new Date().toLocaleDateString('en-GB')}`, 20, footerY + 12);
+
+  // WhatsApp Button
+  const btnW = 80;
+  const btnH = 12;
+  const btnX = (width - btnW) / 2;
+  const btnY = height - 18;
+
+  doc.setFillColor(37, 211, 102); // WA Green
+  doc.roundedRect(btnX, btnY, btnW, btnH, 3, 3, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(9);
+  doc.text("CONNECT WITH ADMIN ON WHATSAPP", width / 2, btnY + 7.5, { align: "center" });
+  doc.link(btnX, btnY, btnW, btnH, { url: 'https://wa.me/918086575836?text=Hi%20Nazeem,%20I%20have%20an%20enquiry%20regarding%20MSL%202026' });
 
   doc.save(`SQUAD_${team.name.replace(/\s+/g, '_').toUpperCase()}.pdf`);
 }
@@ -185,9 +346,9 @@ export function exportPointsTable(standings: any, pools: any, teams: any[]) {
     format: "a4",
   });
 
-  const gold = [234, 179, 8]; 
-  const darkBg = [10, 10, 10]; 
-  const cardBg = [20, 20, 20]; 
+  const gold = [234, 179, 8];
+  const darkBg = [10, 10, 10];
+  const cardBg = [20, 20, 20];
   const white = [255, 255, 255];
 
   const width = 297;
@@ -245,21 +406,21 @@ export function exportPointsTable(standings: any, pools: any, teams: any[]) {
     const offW = 95;
     const offL = 105;
     const offPTS = 117;
-    const offNRR = 125;
+    const offGD = 125;
 
     doc.text("TEAM", startX + 5, hY);
     doc.text("P", startX + offP, hY, { align: "center" });
     doc.text("W", startX + offW, hY, { align: "center" });
     doc.text("L", startX + offL, hY, { align: "center" });
     doc.text("PTS", startX + offPTS, hY, { align: "center" });
-    doc.text("NRR", startX + offNRR, hY, { align: "center" });
+    doc.text("GD", startX + offGD, hY, { align: "center" });
 
     currentY += 14;
 
     const poolTeamIds = poolName === 'A' ? pools?.poolA : pools?.poolB;
     (poolTeamIds || []).forEach((teamId: string, idx: number) => {
       const team = teams.find(t => t.id === teamId);
-      const s = standings[teamId] || { played: 0, won: 0, lost: 0, points: 0, nrr: 0 };
+      const s = standings[teamId] || { played: 0, won: 0, lost: 0, points: 0, gd: 0 };
       const rY = currentY + (idx * 11);
 
       if (idx > 0) {
@@ -283,12 +444,12 @@ export function exportPointsTable(standings: any, pools: any, teams: any[]) {
       doc.setFillColor(40, 30, 5);
       doc.setDrawColor(gold[0], gold[1], gold[2]);
       doc.roundedRect(startX + offPTS - 4, rY - 3.5, 8, 7, 1, 1, 'FD');
-      
+
       doc.setTextColor(gold[0], gold[1], gold[2]);
       doc.text(s.points.toString(), startX + offPTS, rY + 1.5, { align: "center" });
 
       doc.setTextColor(120, 120, 120);
-      doc.text(s.nrr.toFixed(3), startX + offNRR, rY + 1.5, { align: "center" });
+      doc.text(s.gd > 0 ? `+${s.gd}` : s.gd.toString(), startX + offGD, rY + 1.5, { align: "center" });
     });
   });
 
@@ -412,7 +573,7 @@ export function exportSinglePlayerProfile(player: any) {
   // Main Card Area
   doc.setFillColor(cardBg[0], cardBg[1], cardBg[2]);
   doc.roundedRect(20, 25, width - 40, height - 50, 5, 5, 'F');
-  
+
   // Left Column: Player Info
   doc.setTextColor(gold[0], gold[1], gold[2]);
   doc.setFontSize(10);
@@ -463,6 +624,7 @@ export function exportSinglePlayerProfile(player: any) {
   doc.setFontSize(8);
   doc.text("OFFICIAL MSL", width - 45, height - 32, { align: "center" });
   doc.text("REGISTRY 2026", width - 45, height - 26, { align: "center" });
+
 
   doc.save(`PLAYER_${player.name.replace(/\s+/g, '_').toUpperCase()}.pdf`);
 }

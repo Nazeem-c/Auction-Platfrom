@@ -456,13 +456,13 @@ export default function TournamentPage() {
                                       <th className="px-2 py-3 text-center">P</th>
                                       <th className="px-2 py-3 text-center">W</th>
                                       <th className="px-2 py-3 text-center text-primary">PTS</th>
-                                      <th className="px-4 py-3 text-right">NRR</th>
+                                      <th className="px-4 py-3 text-right">GD</th>
                                    </tr>
                                 </thead>
                                 <tbody>
                                    {(pool === 'A' ? pools?.poolA : pools?.poolB)?.map(teamId => {
                                       const team = teams.find(t => t.id === teamId);
-                                      const s = useTournamentStore.getState().standings[teamId] || { played: 0, won: 0, points: 0, nrr: 0 };
+                                      const s = useTournamentStore.getState().standings[teamId] || { played: 0, won: 0, points: 0, gd: 0 };
                                       return (
                                          <tr key={teamId} className="border-t border-white/5">
                                             <td className="px-4 py-3">
@@ -478,7 +478,7 @@ export default function TournamentPage() {
                                             <td className="px-2 py-3 text-center">
                                                <span className="text-[11px] font-black text-primary">{s.points}</span>
                                             </td>
-                                            <td className="px-4 py-3 text-right text-[10px] text-muted-foreground font-medium">{s.nrr.toFixed(3)}</td>
+                                            <td className="px-4 py-3 text-right text-[10px] text-muted-foreground font-medium">{s.gd > 0 ? `+${s.gd}` : s.gd}</td>
                                          </tr>
                                       );
                                    })}

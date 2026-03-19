@@ -54,7 +54,7 @@ export function useSupabaseData() {
           image: p.image_url || defaultImage,
           phone: p.phone,
           paymentScreenshot: p.payment_screenshot_url || "",
-          stats: (p.stats as Record<string, number>) || mockStats(p.role),
+          stats: (p.stats as unknown as Record<string, number>) || { pace: 0, shooting: 0, passing: 0, dribbling: 0, defending: 0, physical: 0 },
           videoLink: p.video_link || undefined,
         };
       });
@@ -62,8 +62,12 @@ export function useSupabaseData() {
       // Map DB Teams to Frontend Team Model
       const mappedTeams: Team[] = (dbTeams || []).map((t) => ({
         id: t.id,
+        teamId: (t as any).teamId || (t as any).id.substring(0, 4).toUpperCase(),
         name: t.name,
         logo: t.logo || "https://images.unsplash.com/photo-1599058917212-d750089bc07e?w=700&auto=format&fit=crop",
+        managerName: (t as any).managerName || "Official Franchise",
+        iconPlayerName: (t as any).iconPlayerName || "N/A",
+        iconPlayerPhoto: (t as any).iconPlayerPhoto || "",
         purse: t.purse,
         remainingPurse: t.purse, // Starts at full purse
         players: [], // Roster is built at runtime
@@ -71,8 +75,11 @@ export function useSupabaseData() {
         color: t.color || "#3b82f6",
       }));
 
+      // Get current settings from store to pass to hydration
+      const settings = useAuctionStore.getState().settings;
+
       // Hydrate the zustand store!
-      hydrateStore(mappedPlayers, mappedTeams);
+      hydrateStore(mappedPlayers, mappedTeams, settings);
       
     } catch (err: any) {
       console.error("Error fetching data from Supabase:", err);
@@ -88,15 +95,4 @@ export function useSupabaseData() {
     error,
     fetchAuctionData,
   };
-}
-
-// Fallback for stats if none exist
-function mockStats(role: string) {
-  if (role === "Keeper") {
-    return { pace: 55, shooting: 30, passing: 65, dribbling: 50, defending: 88, physical: 80 };
-  }
-  if (role === "Defender") {
-    return { pace: 72, shooting: 45, passing: 68, dribbling: 60, defending: 84, physical: 82 };
-  }
-  return { pace: 85, shooting: 82, passing: 74, dribbling: 80, defending: 40, physical: 70 };
 }

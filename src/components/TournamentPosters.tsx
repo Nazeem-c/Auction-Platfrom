@@ -70,13 +70,13 @@ export function TournamentPoster({ type, format, data, id }: PosterProps) {
                                      <th className="px-4 py-6 text-center text-white/40 font-black text-xs">P</th>
                                      <th className="px-4 py-6 text-center text-white/40 font-black text-xs">W</th>
                                      <th className="px-4 py-6 text-center text-yellow-500 font-black text-xs">PTS</th>
-                                     <th className="px-8 py-6 text-right text-white/40 font-black text-xs">NRR</th>
+                                     <th className="px-8 py-6 text-right text-white/40 font-black text-xs">GD</th>
                                   </tr>
                                </thead>
                                <tbody>
                                   {(pKey === 'A' ? pools.poolA : pools.poolB).map(tId => {
                                      const team = teams.find(t => t.id === tId);
-                                     const s = standings[tId] || { played: 0, won: 0, points: 0, nrr: 0 };
+                                     const s = standings[tId] || { played: 0, won: 0, points: 0, gd: 0 };
                                      return (
                                         <tr key={tId} className="border-t border-white/5">
                                            <td className="px-8 py-5">
@@ -92,7 +92,7 @@ export function TournamentPoster({ type, format, data, id }: PosterProps) {
                                            <td className="px-4 py-5 text-center">
                                               <span className="px-4 py-1 bg-yellow-500 text-black rounded-lg font-black text-xl">{s.points}</span>
                                            </td>
-                                           <td className="px-8 py-5 text-right text-lg text-white/40 font-mono italic">{s.nrr.toFixed(3)}</td>
+                                           <td className="px-8 py-5 text-right text-lg text-white/40 font-mono italic">{s.gd > 0 ? `+${s.gd}` : s.gd}</td>
                                         </tr>
                                      );
                                   })}

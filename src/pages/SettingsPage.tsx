@@ -3,8 +3,9 @@ import { useAuctionStore } from "@/store/auctionStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Save, Settings as SettingsIcon } from "lucide-react";
+import { Save, Settings as SettingsIcon, Footprints } from "lucide-react";
 import { GlobalSettings } from "@/types/auction";
+import AuctionFlow from "@/components/AuctionFlow";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -115,6 +116,17 @@ export default function SettingsPage() {
           </div>
 
         </div>
+      </div>
+
+      <div className="space-y-6 pt-8">
+        <div className="flex items-center gap-3">
+          <Footprints className="w-8 h-8 text-primary" />
+          <div>
+            <h2 className="text-2xl font-display font-black uppercase tracking-tight">Feature Sequence Guide</h2>
+            <p className="text-sm text-muted-foreground">The chronological flow of the auction presentation event.</p>
+          </div>
+        </div>
+        <AuctionFlow />
       </div>
 
       {/* Confirmation Dialog */}

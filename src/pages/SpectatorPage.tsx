@@ -80,7 +80,7 @@ export default function SpectatorPage() {
           <div className="flex items-center gap-2">
             <Users size={14} className="text-muted-foreground" />
             <span className="text-xs text-muted-foreground">
-              {auction.currentIndex + 1} / {auction.shuffledOrder.length}
+              {auction.currentIndex + 1} / {(auction.shuffledOrder || []).length}
             </span>
           </div>
         </div>

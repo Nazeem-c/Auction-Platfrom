@@ -18,12 +18,12 @@ export default function StandingsSlide() {
   };
 
   const poolAStandings = pools?.poolA.map(id => standings[id] || { 
-    teamId: id, played: 0, won: 0, lost: 0, drawn: 0, points: 0, nrr: 0 
-  }).sort((a, b) => b.points - a.points || b.nrr - a.nrr);
+    teamId: id, played: 0, won: 0, lost: 0, drawn: 0, points: 0, gd: 0 
+  }).sort((a, b) => b.points - a.points || b.gd - a.gd);
 
   const poolBStandings = pools?.poolB.map(id => standings[id] || { 
-    teamId: id, played: 0, won: 0, lost: 0, drawn: 0, points: 0, nrr: 0 
-  }).sort((a, b) => b.points - a.points || b.nrr - a.nrr);
+    teamId: id, played: 0, won: 0, lost: 0, drawn: 0, points: 0, gd: 0 
+  }).sort((a, b) => b.points - a.points || b.gd - a.gd);
 
   return (
     <motion.div
@@ -47,6 +47,13 @@ export default function StandingsSlide() {
         <StandingTable title="POOL A" teamStandings={poolAStandings || []} getTeamById={getTeamById} />
         <StandingTable title="POOL B" teamStandings={poolBStandings || []} getTeamById={getTeamById} />
       </div>
+      <div className="absolute bottom-6 left-8 flex items-center gap-4 text-white/10 font-black uppercase tracking-[0.5em] text-[10px] z-20">
+        <span>MSL 2026</span>
+        <div className="w-1 h-1 rounded-full bg-white/10" />
+        <span>Live Presentation</span>
+        <div className="w-1 h-1 rounded-full bg-white/10" />
+        <span className="opacity-50">© <span className="text-yellow-500/80">ENZEE CREATIONS</span></span>
+      </div>
     </motion.div>
   );
 }
@@ -64,7 +71,7 @@ function StandingTable({ title, teamStandings, getTeamById }: any) {
               <th className="px-4 py-4 text-center text-green-500">W</th>
               <th className="px-4 py-4 text-center text-red-500">L</th>
               <th className="px-4 py-4 text-center">PTS</th>
-              <th className="px-6 py-4 text-right">NRR</th>
+              <th className="px-6 py-4 text-right">GD</th>
             </tr>
           </thead>
           <tbody>
@@ -96,7 +103,7 @@ function StandingTable({ title, teamStandings, getTeamById }: any) {
                       {s.points}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-right text-xs font-medium text-muted-foreground">{s.nrr.toFixed(3)}</td>
+                  <td className="px-6 py-4 text-right text-xs font-medium text-muted-foreground">{s.gd > 0 ? `+${s.gd}` : s.gd}</td>
                 </motion.tr>
               );
             })}

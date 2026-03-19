@@ -32,6 +32,7 @@ type FormData = {
   previousTeam: string;
   image: string;
   phone: string;
+  jerseySize: string;
 };
 
 const emptyForm: FormData = {
@@ -43,20 +44,14 @@ const emptyForm: FormData = {
   previousTeam: "",
   image: "",
   phone: "",
+  jerseySize: "",
 };
 
 const POSITIONS = ["Forward", "Keeper", "Defender"];
 
 // Random mock stats seeded per position for variety
-function mockStats(role: string) {
-  if (role === "Keeper") {
-    return { pace: 55, shooting: 30, passing: 65, dribbling: 50, defending: 88, physical: 80 };
-  }
-  if (role === "Defender") {
-    return { pace: 72, shooting: 45, passing: 68, dribbling: 60, defending: 84, physical: 82 };
-  }
-  // Forward / default
-  return { pace: 85, shooting: 82, passing: 74, dribbling: 80, defending: 40, physical: 70 };
+function defaultStats() {
+  return { pace: 0, shooting: 0, passing: 0, dribbling: 0, defending: 0, physical: 0 };
 }
 
 
@@ -214,6 +209,17 @@ function PlayerForm({
           />
         </div>
 
+        {/* Jersey Size */}
+        <div>
+          <label className="text-sm font-medium text-foreground mb-1.5 block">Jersey Size</label>
+          <Input
+            placeholder="e.g. XL"
+            value={form.jerseySize}
+            onChange={(e) => setForm({ ...form, jerseySize: e.target.value })}
+            className="border-0 border-b-2 border-muted rounded-none bg-transparent px-0 focus-visible:ring-0 focus-visible:border-primary text-base"
+          />
+        </div>
+
         {/* Player Photo */}
         <div>
           <label className="text-sm font-medium text-foreground mb-2 block">Player Photo</label>
@@ -345,6 +351,7 @@ function SubmissionPreview({ data, onDone, onAnother }: { data: FormData; onDone
             { label: "Player ID", value: data.playerId || "N/A" },
             { label: "Age", value: data.age ? `${data.age} yrs` : "N/A" },
             { label: "Position", value: data.role },
+            { label: "Jersey Size", value: data.jerseySize || "N/A" },
             { label: "Location", value: data.location || "N/A" },
             { label: "Last Season Team", value: data.previousTeam || "N/A" },
           ].map((item) => (
@@ -424,6 +431,7 @@ function CsvImport({ onDone }: { onDone: () => void }) {
       const posIdx = headers.findIndex((h) => h.includes("position") || h.includes("role"));
       const phoneIdx = headers.findIndex((h) => h.includes("phone") || h.includes("contact") || h.includes("mobile"));
       const locIdx = headers.findIndex((h) => h.includes("location") || h.includes("city"));
+      const jerseyIdx = headers.findIndex((h) => h.includes("jersey") || h.includes("size"));
       const prevIdx = headers.findIndex((h) => h.includes("previous") || h.includes("team"));
       const imgIdx = headers.findIndex((h) => h.includes("image") || h.includes("photo") || h.includes("link") || h.includes("url"));
 
@@ -438,6 +446,7 @@ function CsvImport({ onDone }: { onDone: () => void }) {
           role: cols[posIdx] || "Forward",
           phone: cols[phoneIdx] || "",
           location: cols[cols.length > locIdx ? locIdx : -1] || "",
+          jerseySize: cols[cols.length > jerseyIdx ? jerseyIdx : -1] || "",
           previousTeam: cols[cols.length > prevIdx ? prevIdx : -1] || "",
           image: cols[imgIdx] || "",
         });
@@ -469,10 +478,11 @@ function CsvImport({ onDone }: { onDone: () => void }) {
         country: "",
         location: p.location,
         phone: p.phone,
+        jerseySize: p.jerseySize,
         previousTeam: p.previousTeam,
         image: localImage || `https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=400&h=500&fit=crop`,
         paymentScreenshot: "",
-        stats: mockStats(p.role),
+        stats: defaultStats(),
       });
     }
     setIngesting(false);
@@ -567,7 +577,7 @@ function CsvImport({ onDone }: { onDone: () => void }) {
           >
             <FileSpreadsheet size={32} className="mx-auto mb-3" />
             <span className="text-sm font-medium block">Click to upload CSV file</span>
-            <span className="text-xs block mt-1">Columns: Name, Age, Position, Location, Previous Team</span>
+            <span className="text-xs block mt-1">Columns: Name, Age, Position, Location, Phone, Jersey Size, Previous Team</span>
           </button>
         </div>
       )}
@@ -780,7 +790,7 @@ function PlayerGallery({ players, onClose }: { players: any[]; onClose: () => vo
 }
 
 export default function PlayersPage() {
-  const { players, teams, addPlayer, updatePlayer, removePlayer, restoreDefaults } = useAuctionStore();
+  const { players, teams, addPlayer, updatePlayer, removePlayer } = useAuctionStore();
   const [view, setView] = useState<"list" | "form" | "preview" | "csv" | "gallery">("list");
   const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
@@ -808,6 +818,7 @@ export default function PlayersPage() {
         role: data.role,
         location: data.location,
         phone: data.phone,
+        jerseySize: data.jerseySize,
         previousTeam: data.previousTeam,
         image: data.image || editingPlayer.image,
       });
@@ -827,7 +838,7 @@ export default function PlayersPage() {
         previousTeam: data.previousTeam,
         image: data.image || `https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=400&h=500&fit=crop`,
         paymentScreenshot: "",
-        stats: mockStats(data.role),
+        stats: defaultStats(),
       });
     }
     setLastSubmission(data);

@@ -15,6 +15,7 @@ export interface Player {
   previousTeam: string;
   image: string;
   phone?: string;
+  jerseySize?: string;
   paymentScreenshot: string;
   stats: Record<string, number>;
   videoLink?: string;
@@ -33,6 +34,7 @@ export interface Team {
   players: string[];
   bidHistory: BidEntry[];
   color: string;
+  championships?: number;
 }
 
 export interface BidEntry {
@@ -46,11 +48,13 @@ export interface BidEntry {
 }
 
 export interface SaleRecord {
+  id?: string;
   playerId: string;
   teamId: string;
   amount: number;
   bidHistory: BidEntry[];
   round: number;
+  timestamp: number;
 }
 
 export interface AuctionState {
