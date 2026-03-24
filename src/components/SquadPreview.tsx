@@ -56,8 +56,8 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
             {/* Design top bar */}
             <div className="flex items-start justify-between shrink-0 mb-12">
                <div className="flex items-center gap-10">
-                  <div className="rounded-3xl overflow-hidden border flex items-center justify-center shadow-lg w-24 h-24 bg-white border-slate-100 p-2">
-                     <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain" />
+                  <div className="rounded-full overflow-hidden border flex items-center justify-center shadow-lg w-24 h-24 bg-white border-slate-100">
+                     <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain scale-150" />
                   </div>
                   <div>
                      <h1 className="font-display font-black tracking-tighter leading-none mb-2 uppercase text-6xl text-slate-900">

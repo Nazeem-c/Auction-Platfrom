@@ -35,7 +35,7 @@ export default function PoolGenerationSlide({ poolData }: PoolGenerationSlidePro
       const teamIndex = availableTeams.findIndex(t => t.id === poolData.spinningTeamId);
       if (teamIndex !== -1) {
         const segmentAngle = 360 / availableTeams.length;
-        const targetAngle = 360 - (teamIndex * segmentAngle) - (segmentAngle / 2);
+        const targetAngle = 360 - (teamIndex * segmentAngle);
         const totalRotation = rotation + (360 * 5) + (targetAngle - (rotation % 360));
         setRotation(totalRotation);
       }
@@ -117,7 +117,7 @@ export default function PoolGenerationSlide({ poolData }: PoolGenerationSlidePro
                         }`}
                       >
                          <div 
-                          className="w-24 h-24 bg-white/5 rounded-full p-2 border border-white/10 shadow-2xl mb-6 flex items-center justify-center transition-transform hover:scale-110"
+                          className="w-24 h-24 bg-white rounded-full border border-white/10 shadow-2xl mb-6 flex items-center justify-center transition-transform hover:scale-110 overflow-hidden"
                           style={{ transform: `rotate(${-currentRotation}deg)` }}
                          >
                             <SafeImage src={team.logo} alt="" className="w-full h-full object-contain" />
@@ -206,16 +206,16 @@ export default function PoolGenerationSlide({ poolData }: PoolGenerationSlidePro
                    {/* Massive Outer Glow */}
                    <div className="absolute -inset-10 bg-primary/20 rounded-full blur-[120px] animate-pulse" />
                    
-                   <div className="w-[600px] h-[600px] bg-white rounded-[4rem] p-20 shadow-[0_0_150px_rgba(var(--primary),0.8)] border-[12px] border-primary relative overflow-hidden flex flex-col items-center justify-center">
+                   <div className="w-[600px] h-[600px] bg-white rounded-full p-20 shadow-[0_0_150px_rgba(var(--primary),0.8)] border-[12px] border-primary relative overflow-hidden flex flex-col items-center justify-center">
                       <div className="absolute inset-0 bg-gradient-to-br from-white via-white to-primary/10" />
                       
                       <motion.div
                         initial={{ scale: 0.5, opacity: 0 }}
                         animate={{ scale: 1.1, opacity: 1 }}
                         transition={{ delay: 0.2, duration: 0.5 }}
-                        className="w-full aspect-square bg-white flex items-center justify-center mb-10 relative z-10"
+                        className="w-full aspect-square bg-white rounded-full overflow-hidden flex items-center justify-center mb-10 relative z-10"
                       >
-                         <SafeImage src={hTeam.logo} alt="" className="w-full h-full object-contain" />
+                         <SafeImage src={hTeam.logo} alt="" className="w-full h-full object-contain scale-150" />
                       </motion.div>
                       
                       <motion.div
@@ -327,7 +327,7 @@ function PoolColumn({ title, teams, isTarget }: { title: string, teams: any[], i
               transition={{ type: "spring", stiffness: 150, damping: 15 }}
               className="flex items-center gap-5 p-5 bg-white/5 border border-white/5 rounded-[2rem] group hover:bg-white/10 transition-all"
             >
-              <div className="w-14 h-14 bg-white/10 rounded-[1.25rem] p-3 flex items-center justify-center shrink-0 border border-white/10">
+              <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shrink-0 border border-white/10 overflow-hidden">
                 <SafeImage src={team.logo} alt="" className="w-full h-full object-contain" />
               </div>
               <div className="flex flex-col">

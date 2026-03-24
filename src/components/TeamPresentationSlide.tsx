@@ -108,7 +108,7 @@ export default function TeamPresentationSlide({ team }: Props) {
               transition={{ duration: 0.8, delay: 1 }}
               className="mb-8"
             >
-              <SafeImage src={team.logo} alt={team.name} className="w-32 h-32 object-contain brightness-110 drop-shadow-[0_10px_20px_rgba(255,255,255,0.2)]" />
+              <SafeImage src={team.logo} alt={team.name} className="w-32 h-32 object-contain brightness-110 drop-shadow-[0_10px_20px_rgba(255,255,255,0.2)] rounded-full overflow-hidden" />
             </motion.div>
 
             <div className="flex items-center gap-3 mb-4">

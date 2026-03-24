@@ -59,7 +59,7 @@ export default function SquadPresentationSlide({ teamId }: Props) {
           className="flex flex-col items-center mb-6 shrink-0"
         >
           <div className="flex items-center gap-6 mb-4">
-            <div className="w-16 h-16 rounded-xl bg-white/5 border border-white/10 p-3 flex items-center justify-center shadow-2xl overflow-hidden shrink-0">
+            <div className="w-16 h-16 rounded-full bg-white border border-white/10 flex items-center justify-center shadow-2xl overflow-hidden shrink-0">
                <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain" />
             </div>
             <h1 className="text-5xl font-display font-black text-white uppercase tracking-tighter leading-none">

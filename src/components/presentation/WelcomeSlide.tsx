@@ -173,7 +173,7 @@ export default function WelcomeSlide({ teams }: Props) {
           >
              <span className="hover:text-white transition-colors cursor-default">Season 2026</span>
              <span className="w-2 h-2 bg-yellow-500 rounded-full shadow-[0_0_10px_rgba(234,179,8,0.8)]" />
-             <span className="hover:text-white transition-colors cursor-default">Auction Championship</span>
+             <span className="hover:text-white transition-colors cursor-default">Successful Cooperation</span>
           </motion.div>
         </div>
       </div>
@@ -183,7 +183,7 @@ export default function WelcomeSlide({ teams }: Props) {
         initial={{ opacity: 0, y: 50 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 1.8, duration: 1 }}
-        className="absolute bottom-16 w-full flex flex-col items-center space-y-6 z-40"
+        className="absolute bottom-12 w-full flex flex-col items-center space-y-6 z-40"
       >
         <div className="flex items-center gap-4">
            <div className="w-12 h-[1px] bg-gradient-to-r from-transparent to-white/20" />
@@ -206,12 +206,12 @@ export default function WelcomeSlide({ teams }: Props) {
                   key={`strip-${team.id}-${i}`}
                   className="flex items-center gap-8 group shrink-0"
                 >
-                  <div className="relative w-14 h-14 rounded-2xl bg-white/5 border border-white/10 p-3 group-hover:border-yellow-500/50 group-hover:shadow-[0_0_20px_rgba(234,179,8,0.2)] transition-all duration-500 overflow-hidden">
-                     <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain brightness-90 group-hover:brightness-110 group-hover:scale-110 transition-all duration-500" />
+                  <div className="relative w-14 h-14 rounded-full bg-white border border-white/10 group-hover:border-yellow-500/50 group-hover:shadow-[0_0_20px_rgba(234,179,8,0.2)] transition-all duration-500 overflow-hidden">
+                     <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain brightness-90 group-hover:brightness-110 group-hover:scale-110 transition-all duration-500 scale-150" />
                      {/* Dynamic Tint Based on Team Color */}
                      <div className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity" style={{ background: `hsl(${team.color})` }} />
                   </div>
-                  <span className="text-sm font-black text-white/30 group-hover:text-white transition-all duration-500 uppercase tracking-widest group-hover:tracking-[0.2em] transform">{team.name}</span>
+                  {/* <span className="text-sm font-black text-white/30 group-hover:text-white transition-all duration-500 uppercase tracking-widest group-hover:tracking-[0.2em] transform">{team.name}</span> */}
                 </div>
               ))}
             </motion.div>

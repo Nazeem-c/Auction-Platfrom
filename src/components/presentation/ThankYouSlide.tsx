@@ -32,7 +32,7 @@ export default function ThankYouSlide() {
           transition={{ delay: 0.8 }}
           className="text-xl md:text-2xl font-display font-medium text-white/90 uppercase tracking-[0.6em] mt-6 drop-shadow-md"
         >
-          MSL 2026 Season Kickoff
+          Successful Cooperation
         </motion.p>
 
         <motion.div 
