@@ -62,6 +62,20 @@ app.get('/:resource/:id', (req, res) => {
   }
 });
 
+app.put('/:resource', (req, res) => {
+  try {
+    const db = readDB();
+    const { resource } = req.params;
+    if (!Array.isArray(req.body)) return res.status(400).send('Expected an array for bulk update');
+    db[resource] = req.body;
+    writeDB(db);
+    res.json(db[resource]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.post('/:resource', (req, res) => {
   try {
     const db = readDB();

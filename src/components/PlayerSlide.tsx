@@ -108,7 +108,29 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
   ];
 
   // Standardize color theme for every card
-  const getRoleColors = (role: string) => {
+  const getRoleColors = (role: string, isIcon: boolean = false) => {
+    if (isIcon) {
+      return {
+        bgGlow1: "bg-yellow-600/20",
+        bgGlow2: "bg-yellow-400/20",
+        cardOuterGradient: "from-yellow-400 via-yellow-600 to-yellow-400",
+        cardInnerBg: "bg-[#1A0D00]", // Darker gold/brown instead of red
+        cardInnerSwirlBorder1: "border-yellow-600/30",
+        cardInnerSwirlBorder2: "border-yellow-500/20",
+        cardInnerSwirlGradient: "from-yellow-600/40",
+        bottomInfoGradient: "from-yellow-400 via-yellow-500 to-orange-500",
+        bottomInfoTopFade: "from-[#1A0D00]",
+        nameColor1: "text-[#1A0D00]",
+        nameColor2: "text-yellow-900",
+        statsBg: "bg-[#1A0D00]/5",
+        statsBorder: "border-[#1A0D00]/10",
+        statsTextColor1: "text-[#1A0D00]/50",
+        statsTextColor2: "text-[#1A0D00]",
+        cornerColor: "bg-[#1A0D00]",
+        pillBg: "bg-black",
+        pillText: "text-yellow-500",
+      };
+    }
     return {
       bgGlow1: "bg-red-600/10",
       bgGlow2: "bg-yellow-500/10",
@@ -131,7 +153,7 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
     };
   };
 
-  const colors = getRoleColors(player.role);
+  const colors = getRoleColors(player.role, player.isIcon);
 
   return (
     <motion.div
@@ -268,8 +290,9 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
               <div className="absolute top-8 right-8 z-40 flex flex-col items-end">
                   
                   <span className="text-[11px] font-black text-[#1A0505]/60 tracking-widest uppercase mb-1.5 text-right">Position</span>
-                  <div className={`${colors.pillBg} ${colors.pillText} font-black px-4 py-1.5 text-sm tracking-widest rounded-sm shadow-sm`}>
-                      {pillText}
+                  <div className={`${colors.pillBg} ${colors.pillText} font-black px-4 py-1.5 text-sm tracking-widest rounded-sm shadow-sm flex items-center gap-2`}>
+                      {player.isIcon && <div className="w-2 h-2 rounded-full bg-yellow-500 animate-pulse" />}
+                      {player.isIcon ? "ICON PLAYER" : pillText}
                   </div>
               </div>
 
@@ -296,10 +319,12 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
                   className={`flex items-center gap-3 ${colors.nameColor1} font-black text-sm md:text-base tracking-widest uppercase py-4 border-t border-[#1A0505]/10`}
                 >
                   <span>{player.role}</span>
-                  {/* <span className="opacity-30">•</span>
-                  <span>{player.age} YRS</span> */}
-                  <span className="opacity-30">•</span>
-                  <span>Ex-{player.previousTeam || player.country}</span>
+                  {player.previousTeam && player.previousTeam !== "None" && (
+                    <>
+                      <span className="opacity-30">•</span>
+                      <span>Ex-{player.previousTeam}</span>
+                    </>
+                  )}
                 </motion.div>
 
                 {showContact && player.phone && (

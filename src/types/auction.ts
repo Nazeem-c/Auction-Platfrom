@@ -3,22 +3,21 @@ export interface Player {
   playerId: string;
   name: string;
   number: string;
-  age: number;
   basePrice: number;
+  category: string;
+  status: "unsold" | "active" | "sold";
   soldPrice: number | null;
   soldTo: string | null;
-  status: "unsold" | "sold" | "active";
-  category: string;
   role: string;
   country: string;
   location: string;
-  previousTeam: string;
+  phone: string;
   image: string;
-  phone?: string;
-  jerseySize?: string;
-  paymentScreenshot: string;
   stats: Record<string, number>;
+  previousTeam?: string;
+  jerseySize?: string;
   videoLink?: string;
+  isIcon?: boolean;
 }
 
 export interface Team {

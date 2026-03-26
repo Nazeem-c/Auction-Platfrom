@@ -78,43 +78,47 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
             {/* Player Grid - Left aligned as requested */}
             <div className={`${isStatic ? '' : 'flex-1 overflow-y-auto pr-2 custom-scrollbar'}`}>
               <div className="flex flex-wrap gap-x-8 gap-y-10 justify-start px-4">
-               {/* Icon Player */}
-               {(team.iconPlayerName || team.iconPlayerPhoto) && (
-                 <div className="flex flex-col items-center w-28 h-auto">
-                    <div className="relative w-full aspect-[4/5] rounded-3xl overflow-hidden shadow-xl bg-slate-50 border-2 border-yellow-500/30 group">
-                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-10" />
-                       <SafeImage src={team.iconPlayerPhoto || ""} alt={team.iconPlayerName} className="w-full h-full object-cover object-top" />
-                       <div className="absolute bottom-4 left-0 right-0 z-20 text-center">
-                          <span className="font-black px-3 py-1 bg-yellow-500 text-black rounded text-[8px] uppercase tracking-widest leading-none">ICON</span>
-                       </div>
-                    </div>
+                {/* Icon Player */}
+                {players.filter(p => p.isIcon).map(p => (
+                  <div key={p.id} className="flex flex-col items-center w-28 h-auto">
+                     <div className="relative w-full aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl bg-slate-50 border-4 border-yellow-500 group">
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent z-10" />
+                        <SafeImage src={p.image} alt={p.name} className="w-full h-full object-cover object-top" />
+                        <div className="absolute bottom-4 left-0 right-0 z-20 text-center">
+                           <span className="font-black px-4 py-1.5 bg-yellow-500 text-black rounded-lg text-[10px] uppercase tracking-widest leading-none shadow-lg border border-white/30 italic">ICON PLAYER</span>
+                        </div>
+                        {/* Golden Sweep Effect */}
+                        <div className="absolute inset-0 z-30 pointer-events-none overflow-hidden">
+                           <div className="absolute inset-0 bg-gradient-to-tr from-yellow-500/10 via-transparent to-transparent opacity-50" />
+                        </div>
+                     </div>
                       <div className="mt-5 text-center flex flex-col items-center">
                          <div className="h-10 flex items-center justify-center">
-                            <p className="font-black uppercase text-[15px] text-slate-900 leading-tight">
-                              {team.iconPlayerName}
+                            <p className="font-black uppercase text-[15px] text-slate-900 leading-tight text-center">
+                               {p.name}
                             </p>
                          </div>
                          {/* Player Details for icon - High visibility for PDF Capture */}
-                         {(iconP?.jerseySize || iconP?.phone) && (
+                         {(p.jerseySize || p.phone) && (
                            <div className="mt-2 flex flex-col items-center gap-1.5 min-h-[44px]">
-                             {iconP?.jerseySize && (
+                             {p.jerseySize && (
                                <div className="bg-slate-900 text-white px-3 py-1 rounded-md text-[11px] font-black uppercase leading-none shadow-md">
-                                 SIZE: {iconP.jerseySize}
+                                 SIZE: {p.jerseySize}
                                </div>
                              )}
-                             {iconP?.phone && (
+                             {p.phone && (
                                <div className="text-slate-700 text-[10px] font-black uppercase leading-none bg-slate-50 px-1.5 py-0.5 rounded shadow-sm border border-slate-100">
-                                 PH: {iconP.phone}
+                                 PH: {p.phone}
                                </div>
                              )}
                            </div>
                          )}
                       </div>
-                 </div>
-               )}
+                  </div>
+                ))}
 
                {/* Other Players */}
-               {players.map((p) => (
+               {players.filter(p => !p.isIcon).map((p) => (
                  <div key={p.id} className="flex flex-col items-center w-24">
                     <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden shadow-md bg-slate-50 border border-slate-100 group transition-all duration-300">
                        <SafeImage src={p.image} alt={p.name} className="w-full h-full object-cover object-top" />
@@ -123,8 +127,8 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
                        </div>
                     </div>
                      <div className="mt-4 text-center flex flex-col items-center">
-                        <div className="h-8 flex items-center justify-center">
-                           <p className="font-black uppercase text-[11px] text-slate-900 leading-tight">
+                        <div className="flex items-center justify-center mt-1">
+                           <p className="font-black uppercase text-[11px] text-slate-900 leading-tight text-center">
                               {p.name}
                            </p>
                         </div>

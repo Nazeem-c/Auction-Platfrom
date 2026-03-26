@@ -40,7 +40,9 @@ export function SafeImage({ src, className, ...props }: SafeImageProps) {
   return (
     <img 
       src={finalSrc} 
-      className={className} 
+      className={className}
+      referrerPolicy="no-referrer"
+      crossOrigin="anonymous"
       onError={() => setHasError(true)}
       {...props} 
     />

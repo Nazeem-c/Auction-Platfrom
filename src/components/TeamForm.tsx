@@ -1,10 +1,18 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { SafeImage } from "./SafeImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Trash2, Upload, Check, Loader2 } from "lucide-react";
+import { Trash2, Upload, Check, Loader2, Search } from "lucide-react";
 import { uploadImage } from "@/lib/upload";
+import { useAuctionStore } from "@/store/auctionStore";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -57,6 +65,7 @@ interface TeamFormProps {
 }
 
 export default function TeamForm({ onSubmit, initialData, onDelete }: TeamFormProps) {
+  const { players } = useAuctionStore();
   const [form, setForm] = useState<TeamFormData>(initialData || emptyForm);
   const [isUploading, setIsUploading] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Partial<Record<keyof TeamFormData, string>>>({});
@@ -64,6 +73,11 @@ export default function TeamForm({ onSubmit, initialData, onDelete }: TeamFormPr
   const iconPhotoRef = useRef<HTMLInputElement>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const iconPlayers = useMemo(() => 
+    players.filter(p => p.isIcon),
+    [players]
+  );
 
   const handleFileChange = async (file: File | undefined, field: "logo" | "iconPlayerPhoto") => {
     if (!file) return;
@@ -191,54 +205,59 @@ export default function TeamForm({ onSubmit, initialData, onDelete }: TeamFormPr
           {errors.managerName && <p className="text-destructive text-xs">{errors.managerName}</p>}
         </div>
 
-        {/* Icon Player Details */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label>Icon Player Name</Label>
-            <Input 
-              value={form.iconPlayerName} 
-              onChange={(e) => update("iconPlayerName", e.target.value)} 
-              placeholder="Star player name" 
-              maxLength={100} 
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Icon Player Photo</Label>
-            <input
-              ref={iconPhotoRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleFileChange(e.target.files?.[0], "iconPlayerPhoto")}
-            />
-            {form.iconPlayerPhoto ? (
-              <div className="flex items-center gap-4">
-                <div className="relative w-12 h-12 rounded-full overflow-hidden border border-border">
-                  <SafeImage src={form.iconPlayerPhoto} alt="Icon Player" className="w-full h-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => update("iconPlayerPhoto", "")}
-                    className="absolute top-0 right-0 bg-destructive/80 rounded-full p-0.5"
-                  >
-                    <Trash2 size={10} />
-                  </button>
-                </div>
-                <span className="text-xs text-muted-foreground">Photo ✓</span>
+        {/* Icon Player Selection */}
+        <div className="space-y-1.5">
+          <Label>Select Icon Player</Label>
+          <Select 
+            value={players.find(p => p.name === form.iconPlayerName && p.image === form.iconPlayerPhoto)?.id || "none"} 
+            onValueChange={(val) => {
+              if (val === "none") {
+                setForm(f => ({ ...f, iconPlayerName: "", iconPlayerPhoto: "" }));
+              } else {
+                const p = players.find(p => p.id === val);
+                if (p) {
+                  setForm(f => ({ ...f, iconPlayerName: p.name, iconPlayerPhoto: p.image }));
+                }
+              }
+            }}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Search or select icon player..." />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">No Icon Player</SelectItem>
+              {iconPlayers.map(p => (
+                <SelectItem key={p.id} value={p.id}>
+                  <div className="flex items-center gap-3">
+                    <div className="w-6 h-6 rounded-full overflow-hidden border border-border">
+                      <SafeImage src={p.image} alt={p.name} className="w-full h-full object-cover" />
+                    </div>
+                    <span>{p.name}</span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          
+          {form.iconPlayerPhoto && (
+            <div className="mt-3 flex items-center gap-4 bg-muted/30 p-3 rounded-xl border border-border">
+              <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-primary shadow-sm">
+                <SafeImage src={form.iconPlayerPhoto} alt={form.iconPlayerName} className="w-full h-full object-cover" />
               </div>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => iconPhotoRef.current?.click()}
-                className="w-full gap-2 h-10"
-                disabled={isUploading.iconPlayerPhoto}
+              <div>
+                <p className="text-sm font-bold leading-none">{form.iconPlayerName}</p>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-1">Selected Icon</p>
+              </div>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="ml-auto text-muted-foreground hover:text-destructive h-8 w-8"
+                onClick={() => setForm(f => ({ ...f, iconPlayerName: "", iconPlayerPhoto: "" }))}
               >
-                {isUploading.iconPlayerPhoto ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} 
-                {isUploading.iconPlayerPhoto ? "Uploading..." : "Upload Photo"}
+                <Trash2 size={14} />
               </Button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Purse */}
@@ -272,7 +291,6 @@ export default function TeamForm({ onSubmit, initialData, onDelete }: TeamFormPr
         {initialData && onDelete ? (
           <Button
             type="button"
-            variant="outline"
             onClick={() => setShowDeleteConfirm(true)}
             className="gap-2 border-destructive/40 text-destructive hover:bg-destructive/10"
           >

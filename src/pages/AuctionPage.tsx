@@ -105,7 +105,7 @@ export default function AuctionPage() {
             MAHI SUPER <span className="text-primary">LEAGUE</span>
           </h1>
           <p className="text-muted-foreground mb-8 text-lg">
-            {players.filter((p) => p.status === "unsold").length} players ready · {teams.length} teams competing
+            {players.filter((p) => p.status === "unsold" && !p.isIcon).length} players ready · {teams.length} teams competing
           </p>
           <div className="flex items-center w-100 gap-4">
             <Button onClick={startAuction} size="lg" className="text-lg px-8 py-6 gap-3 glow-gold">
@@ -479,7 +479,7 @@ export default function AuctionPage() {
                 Complete Round {auction.currentRound || 1}?
               </AlertDialogTitle>
               <AlertDialogDescription className="text-muted-foreground pb-4">
-                Round {auction.currentRound || 1} is finished. You can now shuffle the remaining {players.filter(p => p.status === "unsold" || (p.id === auction.currentPlayerId && p.status === "active")).length} unsold players into Round {(auction.currentRound || 1) + 1}.
+                Round {auction.currentRound || 1} is finished. You can now shuffle the remaining {players.filter(p => !p.isIcon && (p.status === "unsold" || (p.id === auction.currentPlayerId && p.status === "active"))).length} unsold players into Round {(auction.currentRound || 1) + 1}.
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>

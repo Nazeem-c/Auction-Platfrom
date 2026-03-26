@@ -124,6 +124,7 @@ interface AuctionStore {
   addPlayer: (p: Omit<Player, "id" | "status" | "soldPrice" | "soldTo">) => void;
   updatePlayer: (id: string, p: Partial<Player>) => void;
   removePlayer: (id: string) => void;
+  syncPlayers: (newPlayers: Player[]) => Promise<void>;
   // Team actions
   addTeam: (t: Omit<Team, "id" | "teamId" | "players" | "bidHistory" | "remainingPurse" | "purse"> & { purse?: number }) => void;
   updateTeam: (id: string, t: Partial<Team>) => void;
@@ -190,9 +191,9 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
           number: p.number || "",
           location: p.location || "",
           previousTeam: p.previousTeam || "",
-          paymentScreenshot: p.paymentScreenshot || "",
           phone: p.phone || "",
           jerseySize: p.jerseySize || "",
+          isIcon: p.isIcon || false,
         },
       ],
     }));
@@ -214,6 +215,14 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   removePlayer: (id) => {
     set((s) => ({ players: s.players.filter((p) => p.id !== id) }));
     api.deletePlayer(id).catch(console.error);
+  },
+
+  syncPlayers: async (newPlayers: Player[]) => {
+    // Erase current data and replace with new players from Excel
+    // We strictly follow the Excel list now to ensure clean data
+    set({ players: newPlayers });
+    await api.syncPlayers(newPlayers).catch(console.error);
+    toast.success("Current data erased and replaced with Excel data!");
   },
 
   addTeam: (t) => {
@@ -268,7 +277,8 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
 
   startAuction: () => {
     const { players } = get();
-    const unsold = players.filter((p) => p.status === "unsold").map((p) => p.id);
+    // Icon players are pre-allocated to teams — exclude from auction
+    const unsold = players.filter((p) => p.status === "unsold" && !p.isIcon).map((p) => p.id);
     const shuffled = shuffle(unsold);
     if (shuffled.length === 0) return;
     const firstId = shuffled[0];
@@ -771,7 +781,8 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   completeRound: () => {
     const { players, auction, settings } = get();
     // Gather all currently unsold players
-    const remainingUnsold = players.filter((p) => p.status === "unsold" || p.status === "active");
+    // Icon players are pre-allocated to teams — exclude from all rounds
+    const remainingUnsold = players.filter((p) => (p.status === "unsold" || p.status === "active") && !p.isIcon);
     if (remainingUnsold.length === 0) {
       set((s) => ({
         auction: { ...s.auction, status: "completed", currentPlayerId: null }

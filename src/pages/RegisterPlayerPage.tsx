@@ -15,7 +15,6 @@ const RegisterPlayerPage = () => {
   const [form, setForm] = useState({
     name: "",
     phone: "",
-    age: "",
     role: "Forward",
     location: "",
     previous_team: "",
@@ -47,7 +46,6 @@ const RegisterPlayerPage = () => {
       const { error } = await supabase.from("player_registrations").insert({
         name: form.name.trim(),
         phone: form.phone.trim(),
-        age: form.age ? parseInt(form.age) : null,
         role: form.role,
         location: form.location.trim() || null,
         previous_team: form.previous_team.trim() || null,
@@ -67,7 +65,7 @@ const RegisterPlayerPage = () => {
 
   const resetForm = () => {
     setSubmitted(false);
-    setForm({ name: "", phone: "", age: "", role: "Forward", location: "", previous_team: "", jersey_size: "" });
+    setForm({ name: "", phone: "", role: "Forward", location: "", previous_team: "", jersey_size: "" });
     setImageFile(null);
   };
 
@@ -108,16 +106,10 @@ const RegisterPlayerPage = () => {
               <Input value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Full name" required maxLength={100} />
             </div>
 
-            {/* Age & Phone in grid */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Age</Label>
-                <Input type="number" value={form.age} onChange={(e) => update("age", e.target.value)} placeholder="e.g. 24" min={10} max={60} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Contact Number <span className="text-destructive">*</span></Label>
-                <Input value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+91 98765 43210" required maxLength={20} />
-              </div>
+            {/* Contact Number */}
+            <div className="space-y-1.5">
+              <Label>Contact Number <span className="text-destructive">*</span></Label>
+              <Input value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+91 98765 43210" required maxLength={20} />
             </div>
 
             {/* Playing Position */}

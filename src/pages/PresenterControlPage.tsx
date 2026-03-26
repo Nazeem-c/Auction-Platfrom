@@ -441,7 +441,12 @@ export default function PresenterControlPage() {
       {previewingTeam && (
         <SquadPreview 
           team={previewingTeam} 
-          players={players.filter(p => p.soldTo === previewingTeam.id)}
+          players={[
+            // Include the team's icon player even though soldTo is null (bypasses auction)
+            ...players.filter(p => previewingTeam.iconPlayerName && p.name === previewingTeam.iconPlayerName && p.isIcon),
+            // All other auctioned players
+            ...players.filter(p => p.soldTo === previewingTeam.id),
+          ]}
           onClose={() => setPreviewingTeam(null)}
         />
       )}

@@ -33,8 +33,8 @@ export default function PlayerPreviewSlide({ player, isStatic = false }: Props) 
 
       <div className="relative z-10 w-full max-w-7xl h-full flex flex-col lg:flex-row items-center justify-center gap-16 lg:gap-24">
         
-        {/* Left: Player Image Area */}
-         <div className="relative w-full lg:w-[42%] h-[55vh] lg:h-[75vh]">
+         {/* Left: Player Image Area */}
+         <div className="relative w-full lg:w-[42%] h-[60%] lg:h-[80%]">
            <motion.div 
              initial={{ scale: initialScale, opacity: initialOpacity }}
              animate={{ scale: 1, opacity: 1 }}
@@ -114,7 +114,7 @@ export default function PlayerPreviewSlide({ player, isStatic = false }: Props) 
                className="grid grid-cols-2 gap-y-10 gap-x-16"
              >
                <InfoItem icon={<MapPin size={18} />} label="Location" value={player.location || "N/A"} />
-               <InfoItem icon={<Calendar size={18} />} label="Exp" value={player.previousTeam || "N/A"} />
+               <InfoItem icon={<Calendar size={18} />} label="Exp" value={(!player.previousTeam || player.previousTeam === "None") ? "New Entry" : player.previousTeam} />
                <InfoItem icon={<Phone size={18} />} label="Contact" value={player.phone || "N/A"} />
             </motion.div>
 

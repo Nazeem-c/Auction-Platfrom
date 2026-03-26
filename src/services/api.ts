@@ -28,6 +28,14 @@ export const api = {
   deletePlayer: async (id: string): Promise<void> => {
     await fetch(`${API_URL}/players/${id}`, { method: 'DELETE' });
   },
+  syncPlayers: async (data: Player[]): Promise<Player[]> => {
+    const res = await fetch(`${API_URL}/players`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
 
   // --- Teams ---
   getTeams: async (): Promise<Team[]> => {

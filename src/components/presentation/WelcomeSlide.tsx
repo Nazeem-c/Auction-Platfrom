@@ -173,7 +173,7 @@ export default function WelcomeSlide({ teams }: Props) {
           >
              <span className="hover:text-white transition-colors cursor-default">Season 2026</span>
              <span className="w-2 h-2 bg-yellow-500 rounded-full shadow-[0_0_10px_rgba(234,179,8,0.8)]" />
-             <span className="hover:text-white transition-colors cursor-default">Successful Cooperation</span>
+             <span className="hover:text-white transition-colors cursor-default">Player Auction</span>
           </motion.div>
         </div>
       </div>

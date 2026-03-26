@@ -41,7 +41,6 @@ export function useSupabaseData() {
           playerId: `MSL-${p.id.substring(0, 4).toUpperCase()}`,
           name: p.name,
           number: "", // Not natively on DB schema, falling back
-          age: p.age || 0,
           basePrice: p.base_price,
           soldPrice: null, // Auction state runtime only
           soldTo: null, // Auction state runtime only
@@ -53,7 +52,6 @@ export function useSupabaseData() {
           previousTeam: p.previous_team || "N/A",
           image: p.image_url || defaultImage,
           phone: p.phone,
-          paymentScreenshot: p.payment_screenshot_url || "",
           stats: (p.stats as unknown as Record<string, number>) || { pace: 0, shooting: 0, passing: 0, dribbling: 0, defending: 0, physical: 0 },
           videoLink: p.video_link || undefined,
         };

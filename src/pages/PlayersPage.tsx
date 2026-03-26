@@ -26,7 +26,6 @@ import {
 type FormData = {
   playerId: string;
   name: string;
-  age: string;
   role: string;
   location: string;
   previousTeam: string;
@@ -38,7 +37,6 @@ type FormData = {
 const emptyForm: FormData = {
   playerId: "",
   name: "",
-  age: "",
   role: "Forward",
   location: "",
   previousTeam: "",
@@ -85,8 +83,6 @@ function PlayerForm({
   const validate = () => {
     const e: Partial<Record<keyof FormData, string>> = {};
     if (!form.name.trim()) e.name = "Player name is required";
-    const ageStr = form.age?.toString() || "";
-    if (!ageStr.trim() || isNaN(Number(ageStr)) || Number(ageStr) <= 0) e.age = "Valid age is required";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -149,20 +145,6 @@ function PlayerForm({
           />
         </div>
 
-        {/* Age */}
-        <div>
-          <label className="text-sm font-medium text-foreground mb-1.5 block">
-            Age <span className="text-destructive">*</span>
-          </label>
-          <Input
-            placeholder="e.g. 24"
-            type="number"
-            value={form.age}
-            onChange={(e) => setForm({ ...form, age: e.target.value })}
-            className="border-0 border-b-2 border-muted rounded-none bg-transparent px-0 focus-visible:ring-0 focus-visible:border-primary text-base"
-          />
-          {errors.age && <p className="text-destructive text-xs mt-1">{errors.age}</p>}
-        </div>
 
         {/* Playing Position */}
         <div>
@@ -349,7 +331,6 @@ function SubmissionPreview({ data, onDone, onAnother }: { data: FormData; onDone
             { label: "Name", value: data.name },
             { label: "Phone", value: data.phone || "N/A" },
             { label: "Player ID", value: data.playerId || "N/A" },
-            { label: "Age", value: data.age ? `${data.age} yrs` : "N/A" },
             { label: "Position", value: data.role },
             { label: "Jersey Size", value: data.jerseySize || "N/A" },
             { label: "Location", value: data.location || "N/A" },
@@ -427,7 +408,6 @@ function CsvImport({ onDone }: { onDone: () => void }) {
       const headers = lines[0].toLowerCase().split(",").map((h) => h.trim());
       const pidIdx = headers.findIndex((h) => h.includes("id") || h.includes("pid") || h.includes("playerid"));
       const nameIdx = headers.findIndex((h) => h.includes("name"));
-      const ageIdx = headers.findIndex((h) => h.includes("age"));
       const posIdx = headers.findIndex((h) => h.includes("position") || h.includes("role"));
       const phoneIdx = headers.findIndex((h) => h.includes("phone") || h.includes("contact") || h.includes("mobile"));
       const locIdx = headers.findIndex((h) => h.includes("location") || h.includes("city"));
@@ -442,7 +422,6 @@ function CsvImport({ onDone }: { onDone: () => void }) {
         rows.push({
           playerId: cols[pidIdx] || `MSL26${String(i).padStart(3, '0')}`,
           name: cols[nameIdx] || "",
-          age: cols[ageIdx] || "",
           role: cols[posIdx] || "Forward",
           phone: cols[phoneIdx] || "",
           location: cols[cols.length > locIdx ? locIdx : -1] || "",
@@ -471,7 +450,6 @@ function CsvImport({ onDone }: { onDone: () => void }) {
         playerId: p.playerId,
         name: p.name,
         number: "",
-        age: Number(p.age) || 0,
         basePrice: 100,
         category: "Silver",
         role: p.role,
@@ -481,7 +459,6 @@ function CsvImport({ onDone }: { onDone: () => void }) {
         jerseySize: p.jerseySize,
         previousTeam: p.previousTeam,
         image: localImage || `https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=400&h=500&fit=crop`,
-        paymentScreenshot: "",
         stats: defaultStats(),
       });
     }
@@ -496,7 +473,7 @@ function CsvImport({ onDone }: { onDone: () => void }) {
         <div className="bg-card border border-border border-t-0 p-6">
           <h1 className="text-2xl font-display font-bold">Bulk CSV Import</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Upload a CSV with columns: Name, Age, Position, Location, Previous Team
+            Upload a CSV with columns: Name, Position, Location, Previous Team
           </p>
         </div>
       </div>
@@ -577,7 +554,7 @@ function CsvImport({ onDone }: { onDone: () => void }) {
           >
             <FileSpreadsheet size={32} className="mx-auto mb-3" />
             <span className="text-sm font-medium block">Click to upload CSV file</span>
-            <span className="text-xs block mt-1">Columns: Name, Age, Position, Location, Phone, Jersey Size, Previous Team</span>
+            <span className="text-xs block mt-1">Columns: Name, Position, Location, Phone, Jersey Size, Previous Team</span>
           </button>
         </div>
       )}
@@ -594,7 +571,6 @@ function PlayerTable({ players, onRemove, onSelect }: { players: any[], onRemove
             <TableHead className="w-[100px] text-[10px] font-black uppercase tracking-widest">ID</TableHead>
             <TableHead className="text-[10px] font-black uppercase tracking-widest">Name</TableHead>
             <TableHead className="text-[10px] font-black uppercase tracking-widest">Role</TableHead>
-            <TableHead className="text-[10px] font-black uppercase tracking-widest">Age</TableHead>
             <TableHead className="text-[10px] font-black uppercase tracking-widest">Location</TableHead>
             <TableHead className="text-[10px] font-black uppercase tracking-widest">Status</TableHead>
             <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Price</TableHead>
@@ -609,7 +585,6 @@ function PlayerTable({ players, onRemove, onSelect }: { players: any[], onRemove
               </TableCell>
               <TableCell className="font-display font-bold text-sm tracking-tight">{p.name}</TableCell>
               <TableCell className="text-xs text-muted-foreground">{p.role}</TableCell>
-              <TableCell className="text-xs">{p.age || "—"}</TableCell>
               <TableCell className="text-xs text-muted-foreground">{p.location || "—"}</TableCell>
               <TableCell>
                 <span className={`text-[10px] font-black px-2 py-0.5 rounded border ${
@@ -790,7 +765,7 @@ function PlayerGallery({ players, onClose }: { players: any[]; onClose: () => vo
 }
 
 export default function PlayersPage() {
-  const { players, teams, addPlayer, updatePlayer, removePlayer } = useAuctionStore();
+  const { players, teams, addPlayer, updatePlayer, removePlayer, resetAuction } = useAuctionStore();
   const [view, setView] = useState<"list" | "form" | "preview" | "csv" | "gallery">("list");
   const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
@@ -814,7 +789,6 @@ export default function PlayersPage() {
       updatePlayer(editingPlayer.id, {
         playerId: data.playerId,
         name: data.name,
-        age: Number(data.age) || 0,
         role: data.role,
         location: data.location,
         phone: data.phone,
@@ -828,7 +802,6 @@ export default function PlayersPage() {
         playerId: data.playerId,
         name: data.name,
         number: "",
-        age: Number(data.age) || 0,
         basePrice: 100,
         category: "Silver",
         role: data.role,
@@ -837,7 +810,6 @@ export default function PlayersPage() {
         phone: data.phone,
         previousTeam: data.previousTeam,
         image: data.image || `https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=400&h=500&fit=crop`,
-        paymentScreenshot: "",
         stats: defaultStats(),
       });
     }
@@ -931,7 +903,7 @@ export default function PlayersPage() {
               <List size={16} />
             </Button>
           </div>
-          <Button variant="outline" className="gap-2" onClick={() => { if(confirm("This will clear all sales and reset to mock players. Continue?")) restoreDefaults(); }}>
+          <Button variant="outline" className="gap-2" onClick={() => { if(confirm("This will clear all sales and reset to mock players. Continue?")) resetAuction(); }}>
             <RotateCcw size={16} /> Reset
           </Button>
           <Button variant="outline" className="gap-2" onClick={() => setView("csv")}>
@@ -978,7 +950,11 @@ export default function PlayersPage() {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: i * 0.04 }}
-                className="bg-card border border-border rounded-xl overflow-hidden group relative cursor-pointer"
+                className={`bg-card rounded-xl overflow-hidden group relative cursor-pointer transition-all duration-300 ${
+                  p.isIcon 
+                    ? "border-2 border-yellow-500 shadow-[0_0_25px_rgba(234,179,8,0.3)] ring-2 ring-yellow-500/20" 
+                    : "border border-border"
+                }`}
                 onClick={() => setSelectedPlayerId(p.id)}
               >
                 <div className="h-48 overflow-hidden relative">
@@ -987,19 +963,24 @@ export default function PlayersPage() {
                   alt={p.name}
                   className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                 />
-                <div className="absolute top-3 left-3">
-                  <span
-                    className={`text-xs font-bold px-2 py-1 rounded ${
-                      p.status === "sold"
-                        ? "bg-[hsl(var(--success))]/20 text-[hsl(var(--success))]"
-                        : p.status === "active"
-                        ? "bg-primary/20 text-primary"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {p.status ? p.status.toUpperCase() : "UNSOLD"}
-                  </span>
-                </div>
+                  <div className="flex flex-col gap-2">
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded shadow-sm ${
+                        p.status === "sold"
+                          ? "bg-[hsl(var(--success))]/20 text-[hsl(var(--success))] border border-[hsl(var(--success))]/30"
+                          : p.status === "active"
+                          ? "bg-primary/20 text-primary border border-primary/30"
+                          : "bg-muted/80 text-muted-foreground border border-border/50"
+                      }`}
+                    >
+                      {p.status ? p.status.toUpperCase() : "UNSOLD"}
+                    </span>
+                    {p.isIcon && (
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded shadow-lg bg-gradient-to-r from-yellow-600 to-yellow-400 text-black border border-yellow-300/50 uppercase tracking-tighter italic">
+                        ICON
+                      </span>
+                    )}
+                  </div>
               </div>
               <div className="p-4">
                 <div className="flex items-center justify-between mb-1">
@@ -1008,12 +989,12 @@ export default function PlayersPage() {
                     {p.playerId || "— — —"}
                   </span>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {p.role}
-                  {p.age ? ` · ${p.age} yrs` : ""}
-                  {p.location ? ` · ${p.location}` : ""}
-                  {p.previousTeam ? ` · ex-${p.previousTeam}` : ""}
-                </p>
+                <div className="flex flex-col gap-1">
+                  <p className="text-xs text-primary/80 font-medium">{p.role}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {p.location || "Unknown Location"}
+                  </p>
+                </div>
                 {p.soldPrice && (
                   <p className="text-xs text-[hsl(var(--success))] mt-2 font-medium">Sold for ₹{p.soldPrice}</p>
                 )}
@@ -1040,6 +1021,11 @@ export default function PlayersPage() {
                       }`}>
                         {selectedPlayer.status}
                       </span>
+                     {selectedPlayer.isIcon && (
+                        <span className="text-[10px] font-black px-2 py-1 rounded shadow-lg bg-gradient-to-r from-yellow-600 to-yellow-400 text-black border border-yellow-300/50 uppercase tracking-tighter italic">
+                          ICON PLAYER
+                        </span>
+                     )}
                      {selectedPlayer.playerId && (
                         <span className="text-[10px] font-black px-2 py-1 rounded shadow-sm bg-background/80 text-foreground border border-border uppercase backdrop-blur-md">
                           {selectedPlayer.playerId}
@@ -1082,7 +1068,6 @@ export default function PlayersPage() {
                             id: selectedPlayer.id,
                             playerId: selectedPlayer.playerId,
                             name: selectedPlayer.name,
-                            age: (selectedPlayer.age || "").toString(),
                             role: selectedPlayer.role,
                             location: selectedPlayer.location,
                             previousTeam: selectedPlayer.previousTeam,
@@ -1104,10 +1089,6 @@ export default function PlayersPage() {
                         <div>
                           <p className="text-[10px] font-black text-muted-foreground/70 mb-1 uppercase tracking-widest">Contact Number</p>
                           <p className="font-medium text-foreground text-sm">{selectedPlayer.phone || "Not Provided"}</p>
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-black text-muted-foreground/70 mb-1 uppercase tracking-widest">Age</p>
-                          <p className="font-medium text-foreground text-sm">{selectedPlayer.age || "—"}</p>
                         </div>
                         <div>
                           <p className="text-[10px] font-black text-muted-foreground/70 mb-1 uppercase tracking-widest">Location</p>
