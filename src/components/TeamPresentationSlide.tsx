@@ -12,6 +12,8 @@ export default function TeamPresentationSlide({ team }: Props) {
   // Assuming team.color is in HSL format "210 100% 50%"
   const teamColorValue = team.color || "210 100% 50%";
 
+  const videoUrl = team.videoLink;
+
   return (
     <motion.div
       className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden bg-[#020202] text-white font-sans"
@@ -92,10 +94,10 @@ export default function TeamPresentationSlide({ team }: Props) {
       </div>
 
       {/* ── Main Cinematic Centerpiece ── */}
-      <div className="relative z-10 w-full max-w-7xl flex items-center justify-center h-[70vh]">
+      <div className="relative z-10 w-full max-w-7xl flex items-center justify-center h-[75vh]">
         
         {/* Left Side: Team Information */}
-        <div className="w-1/2 flex flex-col items-start px-20">
+        <div className="w-5/12 flex flex-col items-start px-12">
           <motion.div
             initial={{ y: 50, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -108,7 +110,7 @@ export default function TeamPresentationSlide({ team }: Props) {
               transition={{ duration: 0.8, delay: 1 }}
               className="mb-8"
             >
-              <SafeImage src={team.logo} alt={team.name} className="w-32 h-32 object-contain brightness-110 drop-shadow-[0_10px_20px_rgba(255,255,255,0.2)] rounded-full overflow-hidden" />
+              <SafeImage src={team.logo} alt={team.name} className="w-40 h-40 object-contain brightness-110 drop-shadow-[0_10px_20px_rgba(255,255,255,0.2)] rounded-full overflow-hidden" />
             </motion.div>
 
             <div className="flex items-center gap-3 mb-4">
@@ -116,18 +118,18 @@ export default function TeamPresentationSlide({ team }: Props) {
               <span className="text-sm font-bold tracking-[0.4em] uppercase text-primary/80">Franchise Profile</span>
             </div>
             
-            <h1 className="text-8xl font-black uppercase tracking-tighter leading-[0.8] mb-8 text-glow">
+            <h1 className="text-7xl font-black uppercase tracking-tighter leading-[0.8] mb-8 text-glow">
               {team.name}
             </h1>
 
-            <div className="flex flex-col gap-6 mt-12">
+            <div className="flex flex-col gap-6 mt-8">
                <div className="flex items-center gap-6">
                   <div className="p-4 border border-white/5 rounded-2xl">
                      <Users className="text-primary" size={24} />
                   </div>
                   <div className="flex flex-col">
                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 mb-1">Team Manager</span>
-                     <span className="text-2xl font-black uppercase tracking-tight">{team.managerName || "Not Assigned"}</span>
+                     <span className="text-xl font-black uppercase tracking-tight">{team.managerName || "Not Assigned"}</span>
                   </div>
                </div>
 
@@ -147,8 +149,8 @@ export default function TeamPresentationSlide({ team }: Props) {
           </motion.div>
         </div>
 
-        {/* Right Side: Visual Centerpiece (Icon Player) */}
-        <div className="w-1/2 relative h-full flex items-center justify-center">
+        {/* Right Side: Visual Centerpiece (Icon Player/Video) */}
+        <div className="w-7/12 relative h-full flex items-center justify-center">
            {/* Decorative Rings */}
            <motion.div 
              initial={{ scale: 0.8, opacity: 0 }}
@@ -156,38 +158,56 @@ export default function TeamPresentationSlide({ team }: Props) {
              transition={{ duration: 1.5, delay: 0.5 }}
              className="absolute"
            >
-              <div className="w-[500px] h-[500px] rounded-full border border-white/5 absolute -translate-x-1/2 -translate-y-1/2" />
-              <div className="w-[600px] h-[600px] rounded-full border border-white/5 absolute -translate-x-1/2 -translate-y-1/2 opacity-50" />
+              <div className="w-[600px] h-[600px] rounded-full border border-white/5 absolute -translate-x-1/2 -translate-y-1/2" />
+              <div className="w-[700px] h-[700px] rounded-full border border-white/5 absolute -translate-x-1/2 -translate-y-1/2 opacity-50" />
            </motion.div>
 
-           {/* Icon Player Image / Widget */}
+           {/* Media Widget */}
            <motion.div
              initial={{ x: 100, opacity: 0, scale: 0.9 }}
              animate={{ x: 0, opacity: 1, scale: 1 }}
              transition={{ duration: 1.2, delay: 1, ease: "easeOut" }}
-             className="relative z-20 h-full flex items-center justify-center pt-20"
+             className="relative z-20 h-full flex items-center justify-center pt-10"
            >
-              <div className="relative group rounded-[40px] bg-white/[0.02] border border-white/10 backdrop-blur-xl shadow-2xl overflow-hidden aspect-[3/4] h-[75vh]">
+              <div className="relative group rounded-[40px] bg-white/[0.02] border border-white/10 backdrop-blur-xl shadow-2xl overflow-hidden aspect-[4/5] h-[85vh]">
                  {/* Visual Glow behind player */}
                  <div className="absolute inset-0 bg-primary/20 blur-[80px] rounded-full opacity-30 group-hover:opacity-50 transition-opacity duration-1000 z-10" />
                  
-                 <SafeImage 
-                   src={team.iconPlayerPhoto || "/player-placeholder.svg"} 
-                   alt={team.iconPlayerName} 
-                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 z-0"
-                 />
+                 {videoUrl && videoUrl.trim().length > 0 ? (
+                   <video 
+                     src={videoUrl.trim()}
+                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 z-0"
+                     autoPlay
+                     loop
+                     muted
+                     playsInline
+                   />
+                 ) : (
+                   <SafeImage 
+                     src={team.iconPlayerPhoto || "/player-placeholder.svg"} 
+                     alt={team.iconPlayerName} 
+                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 z-0"
+                   />
+                 )}
 
                  {/* Bottom Shadow for Text Contrast */}
-                 <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 to-transparent z-20 pointer-events-none" />
+                 <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-20 pointer-events-none" />
 
-                 {/* Icon Player Name Tag - Now part of the widget footer */}
-                 <div className="absolute bottom-6 inset-x-6 p-6 rounded-3xl bg-white/[0.05] border border-white/10 backdrop-blur-2xl z-30 flex flex-col items-center">
-                    <div className="bg-primary/20 border border-primary/30 px-3 py-1 rounded-full mb-2 flex items-center gap-2">
+                 {/* Icon Player Name Tag */}
+                 <motion.div 
+                   initial={{ y: 40, opacity: 0 }}
+                   animate={{ y: 0, opacity: 1 }}
+                   transition={{ duration: 1, delay: 2, ease: "easeOut" }}
+                   className="absolute bottom-10 inset-x-0 z-30 flex flex-col items-center"
+                 >
+                    <div className="bg-primary/20 border border-primary/30 px-3 py-1 rounded-full mb-3 flex items-center gap-2">
                        <Crown size={12} className="text-primary fill-primary" />
                        <span className="text-[10px] font-black uppercase tracking-widest text-primary">Icon Player</span>
                     </div>
-                    <span className="text-3xl font-black uppercase tracking-tight text-white">{team.iconPlayerName || "Icon Player"}</span>
-                 </div>
+                    <span className="text-5xl font-black uppercase tracking-tight text-white drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)] text-center px-4">
+                      {team.iconPlayerName || "Icon Player"}
+                    </span>
+                 </motion.div>
               </div>
            </motion.div>
         </div>

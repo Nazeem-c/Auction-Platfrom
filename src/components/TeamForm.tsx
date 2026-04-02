@@ -33,6 +33,7 @@ export type TeamFormData = {
   color: string;
   purse: string;
   championships: string;
+  videoLink: string;
 };
 
 const emptyForm: TeamFormData = {
@@ -44,6 +45,7 @@ const emptyForm: TeamFormData = {
   color: "210 90% 55%",
   purse: "5000",
   championships: "0",
+  videoLink: "",
 };
 
 
@@ -79,7 +81,7 @@ export default function TeamForm({ onSubmit, initialData, onDelete }: TeamFormPr
     [players]
   );
 
-  const handleFileChange = async (file: File | undefined, field: "logo" | "iconPlayerPhoto") => {
+  const handleFileChange = async (file: File | undefined, field: "logo" | "iconPlayerPhoto" | "videoLink") => {
     if (!file) return;
     
     setIsUploading(prev => ({ ...prev, [field]: true }));
@@ -173,6 +175,17 @@ export default function TeamForm({ onSubmit, initialData, onDelete }: TeamFormPr
             )}
             {errors.logo && <p className="text-destructive text-xs mt-1">{errors.logo}</p>}
           </div>
+        </div>
+
+        {/* Team Presentation Video */}
+        <div className="space-y-1.5">
+          <Label>Team Presentation Video Path</Label>
+          <Input 
+            value={form.videoLink || ""} 
+            onChange={(e) => update("videoLink", e.target.value)} 
+            placeholder="e.g. /videos/team-intro.mp4" 
+          />
+          <p className="text-xs text-muted-foreground mt-1">Place the video in the <code className="bg-muted px-1 rounded">public/</code> folder and type its path here for the smoothest playback.</p>
         </div>
 
         {/* Team Color */}

@@ -49,6 +49,7 @@ export default function TeamsPage() {
         color: data.color,
         purse: parseInt(data.purse),
         championships: parseInt(data.championships || "0"),
+        videoLink: data.videoLink,
       });
       toast.success(`${data.name} updated successfully!`);
       setIsEditDialogOpen(false);
@@ -563,6 +564,7 @@ export default function TeamsPage() {
                   color: editingTeam.color,
                   purse: editingTeam.purse.toString(),
                   championships: (editingTeam.championships || 0).toString(),
+                  videoLink: editingTeam.videoLink || "",
                 }}
                 onSubmit={handleEditSubmit}
                 onDelete={handleDeleteTeam}

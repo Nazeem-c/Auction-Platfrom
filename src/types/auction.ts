@@ -34,6 +34,7 @@ export interface Team {
   bidHistory: BidEntry[];
   color: string;
   championships?: number;
+  videoLink?: string;
 }
 
 export interface BidEntry {

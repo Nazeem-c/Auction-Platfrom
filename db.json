@@ -1102,7 +1102,7 @@
       "phone": "6238 958 212",
       "jerseySize": "M (Medium)",
       "previousTeam": "Netherland Palakkal",
-      "image": "https://lh3.googleusercontent.com/d/1S7sxsuRz8wJjkdwCYOsld4868YHMy04g=w800",
+      "image": "https://lh3.googleusercontent.com/d/1pvpCbD-zOhmhhiApGl3A0pGoa4Zre3-F=w800",
       "videoLink": "",
       "status": "unsold",
       "soldPrice": null,
@@ -1158,7 +1158,7 @@
       "phone": "9947303739",
       "jerseySize": "L (Large)",
       "previousTeam": "Town Team Alungal",
-      "image": "https://lh3.googleusercontent.com/d/1q9uLJbk3rXE80Z0_sFiS_KsYKxd288kL=w800",
+      "image": "https://lh3.googleusercontent.com/d/1fbN7DhdJ48XE0Djj_R6W8RCRaWh7vK6h=w800",
       "videoLink": "",
       "status": "unsold",
       "soldPrice": null,
@@ -1214,7 +1214,7 @@
       "phone": "7356000789",
       "jerseySize": "M (Medium)",
       "previousTeam": "Lions Palakkal",
-      "image": "https://lh3.googleusercontent.com/d/1dMIftYux2JXKWfvvcUP3AIwjyUNbQ-zm=w800",
+      "image": "https://lh3.googleusercontent.com/d/1x6PZLkViq6JrynPRQMunN3P-4rV_SvG1=w800",
       "videoLink": "",
       "status": "unsold",
       "soldPrice": null,
@@ -1382,7 +1382,7 @@
       "phone": "8129866865",
       "jerseySize": "M (Medium)",
       "previousTeam": "Town Team School Padi",
-      "image": "https://lh3.googleusercontent.com/d/1Ijwl9XNYaijLM7OAKVqL4NPgxgZYNy0s=w800",
+      "image": "https://lh3.googleusercontent.com/d/1IshFkXHFJyJ_XPUWJYvOZ7w11zxontsc=w800",
       "videoLink": "",
       "status": "unsold",
       "soldPrice": null,
@@ -1438,7 +1438,7 @@
       "phone": "8943717969",
       "jerseySize": "XXL (Double Extra Large)",
       "previousTeam": "New Diamond Palakkal",
-      "image": "https://lh3.googleusercontent.com/d/1bAenSCDmBNUtEimkQBp2RrQrd5Ez4MDj=w800",
+      "image": "https://lh3.googleusercontent.com/d/1G3hhU1xfFJ3Nfw7sa4hGJrIYJJG8UkyG=w800",
       "videoLink": "",
       "status": "unsold",
       "soldPrice": null,
@@ -1578,7 +1578,7 @@
       "phone": "9995584366",
       "jerseySize": "L (Large)",
       "previousTeam": "Netherland Palakkal",
-      "image": "https://lh3.googleusercontent.com/d/1ao_BK60yeTXsJMwVIdGpiWUMc1knd3eu=w800",
+      "image": "https://lh3.googleusercontent.com/d/1ApSG87hYDp6RHf-TiW5yuEvki9eG1hef=w800",
       "videoLink": "",
       "status": "unsold",
       "soldPrice": null,
@@ -1690,7 +1690,7 @@
       "phone": "+91 90374 67006",
       "jerseySize": "M (Medium)",
       "previousTeam": "Sulthanmukku FC",
-      "image": "https://lh3.googleusercontent.com/d/11pzlSul5RMy9HPmr-BHw1wmakdz8W9sE=w800",
+      "image": "https://lh3.googleusercontent.com/d/1HKB6ujBjuEK4EU8KrnqHi6WmSTi0_UeQ=w800",
       "videoLink": "",
       "status": "unsold",
       "soldPrice": null,
@@ -1858,7 +1858,7 @@
       "phone": "9645225722",
       "jerseySize": "M (Medium)",
       "previousTeam": "None",
-      "image": "https://lh3.googleusercontent.com/d/1jYzkmJP7dCi-HpGaw6cD1XMyQ2iiimaX=w800",
+      "image": "https://lh3.googleusercontent.com/d/1UzUykHgbKrOoQfUg_4yLuBgsZh8y60Sh=w800",
       "videoLink": "",
       "status": "unsold",
       "soldPrice": null,
@@ -2506,7 +2506,8 @@
       "managerName": "SALMAN",
       "iconPlayerName": "JASIR",
       "iconPlayerPhoto": "https://lh3.googleusercontent.com/d/1ao_BK60yeTXsJMwVIdGpiWUMc1knd3eu=w800",
-      "championships": 1
+      "championships": 1,
+      "videoLink": "public/kuttapi.mp4"
     },
     {
       "id": "t2",
@@ -2520,7 +2521,8 @@
       "managerName": "Shanil",
       "iconPlayerName": "ARSHAD PV",
       "iconPlayerPhoto": "https://lh3.googleusercontent.com/d/1dMIftYux2JXKWfvvcUP3AIwjyUNbQ-zm=w800",
-      "championships": 0
+      "championships": 0,
+      "videoLink": "public/arshad.mp4"
     },
     {
       "id": "t3",
@@ -2534,7 +2536,8 @@
       "managerName": "FAMNAS",
       "iconPlayerName": "Abhii",
       "iconPlayerPhoto": "https://lh3.googleusercontent.com/d/1q9uLJbk3rXE80Z0_sFiS_KsYKxd288kL=w800",
-      "championships": 0
+      "championships": 0,
+      "videoLink": "public/abhi.mp4"
     },
     {
       "id": "t4",
@@ -2548,7 +2551,8 @@
       "managerName": "THAHIR CK",
       "iconPlayerName": "Dilshad pk",
       "iconPlayerPhoto": "https://lh3.googleusercontent.com/d/1jYzkmJP7dCi-HpGaw6cD1XMyQ2iiimaX=w800",
-      "championships": 0
+      "championships": 0,
+      "videoLink": "public/dilshad.mp4"
     },
     {
       "id": "t5",
@@ -2562,7 +2566,8 @@
       "managerName": "HARIS",
       "iconPlayerName": "Junais",
       "iconPlayerPhoto": "https://lh3.googleusercontent.com/d/1Ijwl9XNYaijLM7OAKVqL4NPgxgZYNy0s=w800",
-      "championships": 0
+      "championships": 0,
+      "videoLink": "public/junais.mp4"
     },
     {
       "id": "t6",
@@ -2576,7 +2581,8 @@
       "managerName": "SAMAD V",
       "iconPlayerName": "Shibin aflah",
       "iconPlayerPhoto": "https://lh3.googleusercontent.com/d/1bAenSCDmBNUtEimkQBp2RrQrd5Ez4MDj=w800",
-      "championships": 0
+      "championships": 0,
+      "videoLink": "public/shibin.mp4"
     },
     {
       "id": "t7",
@@ -2590,7 +2596,8 @@
       "managerName": "MUNEER",
       "iconPlayerName": "RASAL",
       "iconPlayerPhoto": "https://lh3.googleusercontent.com/d/11pzlSul5RMy9HPmr-BHw1wmakdz8W9sE=w800",
-      "championships": 0
+      "championships": 0,
+      "videoLink": "public/rasa.mp4"
     },
     {
       "id": "t8",
@@ -2604,7 +2611,8 @@
       "managerName": "IRSHAD",
       "iconPlayerName": "Sreehari",
       "iconPlayerPhoto": "https://lh3.googleusercontent.com/d/1S7sxsuRz8wJjkdwCYOsld4868YHMy04g=w800",
-      "championships": 0
+      "championships": 0,
+      "videoLink": "public/sreehar.mp4"
     }
   ],
   "auctionState": {

@@ -23,7 +23,7 @@ export default function SquadPresentationSlide({ teamId }: Props) {
 
   const layout = [
     { id: 'GK', label: 'Goalkeepers', players: groupedPlayers.GK },
-    { id: 'MID', label: 'Midfielders & Defenders', players: groupedPlayers.MID },
+    { id: 'MID', label: 'Defenders', players: groupedPlayers.MID },
     { id: 'FWD', label: 'Forwards', players: groupedPlayers.FWD }
   ];
 
@@ -51,124 +51,107 @@ export default function SquadPresentationSlide({ teamId }: Props) {
         <div className="absolute inset-0 bg-[#050505]/40 backdrop-blur-3xl" />
       </div>
 
-      <div className="relative z-10 w-full max-w-7xl flex flex-col items-center h-full max-h-[90vh] justify-center">
-        {/* Team Header - Refined */}
-        <motion.div 
-          initial={{ opacity: 0, y: -30 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center mb-6 shrink-0"
-        >
-          <div className="flex items-center gap-6 mb-4">
-            <div className="w-16 h-16 rounded-full bg-white border border-white/10 flex items-center justify-center shadow-2xl overflow-hidden shrink-0">
-               <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain" />
+      <div className="relative z-10 w-full max-w-screen-2xl flex items-stretch h-full max-h-[90vh] gap-12 px-12 pt-8">
+        
+        {/* Left Side: Franchise Identity & Icon Player */}
+        <div className="w-4/12 hidden md:flex flex-col items-center justify-center shrink-0 relative pr-12 border-r border-white/5">
+          <motion.div 
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8 }}
+            className="flex flex-col items-center mb-8 shrink-0 w-full text-center"
+          >
+            <div className="w-40 h-40 mb-4 rounded-full bg-white/5 border border-white/10 flex items-center justify-center shadow-[0_10px_30px_rgba(0,0,0,0.5)] overflow-hidden shrink-0">
+               <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain hover:scale-110 transition-transform duration-500" />
             </div>
-            <h1 className="text-5xl font-display font-black text-white uppercase tracking-tighter leading-none">
-               {team.name} <span className="text-primary">SQUAD</span>
+            <h1 className="text-4xl font-display font-black text-white uppercase tracking-tighter leading-none mb-2">
+               {team.name} <span className="text-primary block mt-1">SQUAD</span>
             </h1>
-          </div>
+            <div className="flex flex-col items-center border-t border-white/10 pt-4 mt-2 w-1/2 mx-auto">
+               <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1">Manager</span>
+               <span className="text-sm font-bold text-white uppercase tracking-wider text-center">{team.managerName || "Not Assigned"}</span>
+            </div>
+          </motion.div>
           
-          <div className="flex items-center gap-6 px-8 py-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md relative overflow-hidden group/header">
-             <div className="flex flex-col items-center">
-                <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1">Manager</span>
-                <span className="text-sm font-bold text-white uppercase tracking-wider">{team.managerName || "Not Assigned"}</span>
-             </div>
+          {/* Massive Icon Player Card */}
+          <motion.div 
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5, duration: 1 }}
+            className="w-full max-w-[280px] aspect-[4/5] relative group/icon rounded-[30px] border-[1.5px] border-yellow-500/30 overflow-hidden bg-black/60 shadow-[0_0_40px_rgba(234,179,8,0.15)] flex flex-col"
+          >
+             {/* Dynamic Background */}
+             <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/20 via-transparent to-transparent opacity-60 mix-blend-overlay z-0" />
+             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 bg-yellow-500/20 blur-[60px] rounded-full z-0 pointer-events-none" />
              
-             <div className="w-px h-10 bg-white/10 mx-2" />
-             
-             {/* Icon Player Highlighted Section - Ultra Premium Mode */}
+             {/* Shimmer sweep */}
              <motion.div 
-                initial={{ x: 20, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{ delay: 0.5, duration: 0.8 }}
-                className="relative flex items-center gap-4 pl-4 pr-6 py-2 rounded-2xl border border-yellow-400/50 bg-gradient-to-r from-yellow-500/20 via-yellow-500/10 to-transparent overflow-hidden shadow-[0_0_30px_rgba(234,179,8,0.15)] group/icon"
-             >
-                {/* 1. Golden Shimmer/Sweep Background */}
-                <motion.div 
-                  className="absolute inset-x-0 inset-y-[-150%] w-32 bg-gradient-to-r from-transparent via-yellow-300/30 to-transparent -skew-x-[35deg]"
-                  animate={{ 
-                    x: ['-250%', '650%'],
-                  }}
-                  transition={{ 
-                    duration: 2.5, 
-                    repeat: Infinity, 
-                    ease: "easeInOut",
-                    repeatDelay: 1.5
-                  }}
-                />
+               className="absolute inset-x-0 inset-y-[-150%] w-full bg-gradient-to-r from-transparent via-yellow-300/20 to-transparent -skew-x-[35deg] z-0 pointer-events-none"
+               animate={{ x: ['-250%', '350%'] }}
+               transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", repeatDelay: 2 }}
+             />
 
-                {/* 2. Intense Bloom Glow */}
-                <div className="absolute inset-0 bg-yellow-500/10 animate-pulse mix-blend-overlay" />
-                <div className="absolute top-0 right-0 w-24 h-24 bg-yellow-400/20 blur-[40px] rounded-full -translate-y-1/2 translate-x-1/2" />
-                
-                {/* 3. The Animated Border Trail (Lumisense) */}
-                <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-yellow-300 to-transparent animate-shimmer-sweep shadow-[0_0_10px_rgba(234,179,8,1)]" />
-                <div className="absolute inset-x-0 bottom-0 h-[1.5px] bg-gradient-to-r from-transparent via-yellow-300 to-transparent animate-shimmer-sweep [animation-delay:1.5s] shadow-[0_0_10px_rgba(234,179,8,1)]" />
+             {/* Player Image / Video */}
+             <div className="absolute inset-0 z-10">
+                {team.videoLink && team.videoLink.trim().length > 0 ? (
+                  <video 
+                    src={team.videoLink.trim()}
+                    className="w-full h-full object-cover filter brightness-110 contrast-125 transition-transform duration-700 group-hover/icon:scale-110"
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                  />
+                ) : (
+                  <SafeImage src={team.iconPlayerPhoto || "/player-placeholder.svg"} alt={team.iconPlayerName} className="w-full h-full object-cover filter brightness-110 contrast-125 object-top transition-transform duration-700 group-hover/icon:scale-110" />
+                )}
+             </div>
 
-                <motion.div 
-                  className="relative w-14 h-14 rounded-xl border-2 border-yellow-400/40 overflow-hidden bg-[#050505] shadow-[0_0_20px_rgba(234,179,8,0.5)] z-10"
-                  animate={{ 
-                    y: [0, -3, 0],
-                    boxShadow: [
-                      "0 0 15px rgba(234,179,8,0.3)",
-                      "0 0 25px rgba(234,179,8,0.5)",
-                      "0 0 15px rgba(234,179,8,0.3)"
-                    ]
-                  }}
-                  transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                >
-                   <SafeImage src={team.iconPlayerPhoto} alt={team.iconPlayerName} className="w-full h-full object-cover transition-all duration-700 group-hover/icon:scale-125" />
-                   <div className="absolute inset-0 bg-gradient-to-t from-yellow-500/30 to-transparent opacity-0 group-hover/icon:opacity-100 transition-opacity" />
-                </motion.div>
-                
-                <div className="relative flex flex-col z-10">
-                   <div className="flex items-center gap-2 mb-0.5">
-                      <div className="flex items-center gap-1 bg-yellow-500/20 border border-yellow-500/40 px-2 py-0.5 rounded-sm">
-                         <span className="text-[10px] font-black text-yellow-400 uppercase tracking-[0.2em]">Icon Player</span>
-                      </div>
-                      <motion.div 
-                        className="w-1.5 h-1.5 rounded-full bg-yellow-400 shadow-[0_0_8px_rgba(234,179,8,1)]" 
-                        animate={{ scale: [1, 1.8, 1], opacity: [0.6, 1, 0.6] }}
-                        transition={{ duration: 1.5, repeat: Infinity }}
-                      />
-                   </div>
-                   <span className="text-xl font-black text-white uppercase tracking-tighter drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] group-hover/icon:text-yellow-100 transition-colors">
-                      {team.iconPlayerName || "Marquee"}
-                   </span>
+             {/* Inner Gradient */}
+             <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#050505] via-[#050505]/80 to-transparent z-20 pointer-events-none" />
+
+             {/* Details Overlay */}
+             <div className="absolute bottom-6 inset-x-4 z-30 flex flex-col items-center text-center">
+                <div className="flex items-center gap-1.5 mb-2 bg-yellow-500/20 border border-yellow-500/40 px-3 py-1 rounded-full backdrop-blur-sm">
+                   <motion.div 
+                     className="w-1.5 h-1.5 rounded-full bg-yellow-400 shadow-[0_0_8px_rgba(234,179,8,1)]" 
+                     animate={{ scale: [1, 1.8, 1], opacity: [0.6, 1, 0.6] }}
+                     transition={{ duration: 1.5, repeat: Infinity }}
+                   />
+                   <span className="text-[10px] font-black text-yellow-400 uppercase tracking-[0.2em] pt-0.5">Icon Player</span>
                 </div>
+                <span className="text-3xl font-black text-white uppercase tracking-tighter leading-none drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)]">
+                   {team.iconPlayerName || "Marquee"}
+                </span>
+             </div>
+          </motion.div>
+        </div>
 
-                {/* Sparkling particles effect (subtle) */}
-                <div className="absolute right-2 top-2 opacity-50">
-                   <div className="w-1 h-1 bg-white rotate-45 animate-ping" />
-                </div>
-             </motion.div>
-          </div>
-        </motion.div>
-
-        {/* Dynamic Rows */}
-        <div className="flex-1 w-full flex flex-col justify-around gap-4 overflow-hidden">
+        {/* Right Side: Dynamic Rows */}
+        <div className="w-full md:w-8/12 flex flex-col justify-center gap-2 overflow-hidden py-4 h-full">
           {layout.map((row, rowIndex) => (
-            <div key={row.id} className="flex flex-col items-center w-full">
+            <div key={row.id} className="flex flex-col items-start w-full mb-6">
               <motion.div 
-                initial={{ opacity: 0, x: -20 }}
+                initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: rowIndex * 0.2 }}
                 className="flex items-center gap-3 mb-4 w-full"
               >
-                <div className="h-px flex-1 bg-white/10" />
-                <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em] px-4 py-1 rounded-full border border-primary/20 bg-primary/5">
+                <div className="w-2 h-2 rounded-full bg-primary shadow-[0_0_10px_rgba(var(--primary),0.8)]" />
+                <span className="text-[10px] font-black text-white/50 uppercase tracking-[0.4em]">
                   {row.label}
                 </span>
-                <div className="h-px flex-1 bg-white/10" />
+                <div className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent ml-4" />
               </motion.div>
 
-              <div className="flex flex-wrap gap-4 justify-center items-center w-full">
+              <div className="flex flex-wrap gap-4 items-center w-full min-h-[140px] pl-5">
                 <AnimatePresence mode="popLayout">
                   {row.players.length === 0 ? (
                     <motion.div 
                       key={`${row.id}-empty`}
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 0.3 }}
-                      className="text-[10px] font-bold text-white/50 uppercase tracking-widest py-4"
+                      className="text-xs font-bold text-white/30 uppercase tracking-widest pl-4"
                     >
                       No {row.id} Acquired
                     </motion.div>
@@ -182,15 +165,15 @@ export default function SquadPresentationSlide({ teamId }: Props) {
                           initial={{ opacity: 0, scale: 0.8, y: 20 }}
                           animate={{ opacity: 1, scale: 1, y: 0 }}
                           transition={{ delay, duration: 0.5 }}
-                          className="flex flex-col items-center group w-24"
+                          className="flex flex-col items-center group w-24 shrink-0"
                         >
-                          <div className="relative w-20 h-24 mb-2">
+                          <div className="relative w-20 h-24 mb-2 cursor-pointer pointer-events-auto">
                              {/* Outer Glow */}
-                             <div className="absolute inset-x-2 -inset-y-2 bg-primary/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity rounded-full" />
+                             <div className="absolute inset-x-2 -inset-y-2 bg-primary/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity rounded-full z-0 pointer-events-none" />
                              
-                             {/* Hexagon Clip Path - Smaller for grid */}
+                             {/* Hexagon Clip Path */}
                              <div 
-                                className="absolute inset-0 bg-primary/30 p-[1.5px]" 
+                                className="absolute inset-0 bg-primary/30 p-[1.5px] z-10" 
                                 style={{ 
                                   clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)" 
                                 }}
@@ -204,27 +187,27 @@ export default function SquadPresentationSlide({ teamId }: Props) {
                                   <SafeImage 
                                     src={p.image} 
                                     alt={p.name} 
-                                    className="w-full h-full object-cover object-top filter group-hover:brightness-110 transition-all duration-500" 
+                                    className="w-full h-full object-cover object-top filter group-hover:brightness-110 group-hover:scale-110 transition-all duration-500" 
                                   />
-                                  <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black to-transparent" />
+                                  <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black to-transparent pointer-events-none" />
                                 </div>
                              </div>
                              
                              {/* Border Line */}
-                             <svg className="absolute inset-0 w-full h-full pointer-events-none drop-shadow-[0_0_5px_rgba(var(--primary),0.3)]" viewBox="0 0 100 115">
+                             <svg className="absolute inset-0 w-full h-full pointer-events-none drop-shadow-[0_0_5px_rgba(var(--primary),0.3)] z-20" viewBox="0 0 100 115">
                                 <polygon 
                                   fill="none" 
                                   stroke="currentColor" 
                                   strokeWidth="1.5"
-                                  className="text-primary/40"
+                                  className="text-primary/40 group-hover:text-primary transition-colors duration-500"
                                   points="50,2 98,26 98,89 50,113 2,89 2,26"
                                 />
                              </svg>
                           </div>
                           
-                          <div className="text-center w-full">
-                             <p className="text-[10px] font-black text-white uppercase tracking-tight line-clamp-1 leading-none mb-1">{p.name.split(' ').pop()}</p>
-                             <p className="text-[7px] font-black text-primary/50 tracking-widest uppercase">₹{p.soldPrice}L</p>
+                          <div className="text-center w-full z-20">
+                             <p className="text-[10px] font-black text-white uppercase tracking-tight line-clamp-1 leading-none mb-1 group-hover:text-primary transition-colors">{p.name.split(' ').pop()}</p>
+                             <p className="text-[8px] font-black text-primary/70 tracking-widest uppercase bg-primary/10 inline-block px-2 py-0.5 rounded-full border border-primary/20">₹{p.soldPrice}L</p>
                           </div>
                         </motion.div>
                       );
@@ -237,22 +220,13 @@ export default function SquadPresentationSlide({ teamId }: Props) {
         </div>
 
         {/* Global Footer */}
-        <div className="absolute bottom-6 left-8 flex items-center gap-4 text-white/10 font-black uppercase tracking-[0.5em] text-[10px] z-20">
+        <div className="absolute bottom-6 left-8 flex items-center gap-4 text-white/10 font-black uppercase tracking-[0.5em] text-[10px] z-20 pointer-events-none">
           <span>MSL 2026</span>
           <div className="w-1 h-1 rounded-full bg-white/10" />
           <span>Live Presentation</span>
           <div className="w-1 h-1 rounded-full bg-white/10" />
           <span className="opacity-50">© <span className="text-yellow-500/80">ENZEE CREATIONS</span></span>
         </div>
-        
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.2 }}
-          transition={{ delay: 2 }}
-          className="mt-16 flex flex-col items-center"
-        >
-           <p className="text-[10px] font-black text-white/40 tracking-[0.5em] uppercase px-4 text-center">Mahi Super League | Official Squad Registry</p>
-        </motion.div>
       </div>
     </div>
   );
