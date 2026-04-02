@@ -62,10 +62,12 @@ export interface AuctionState {
   currentBid: number;
   currentBidderId: string | null;
   bidHistory: BidEntry[];
+  auctionCount: number;
   shuffledOrder: string[];
   currentIndex: number;
   showRules: boolean;
   currentRound: number;
+  isRandomizing: boolean;
   roundHistory: { round: number; shuffledOrder: string[] }[];
 }
 

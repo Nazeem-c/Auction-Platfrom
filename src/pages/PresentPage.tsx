@@ -24,6 +24,7 @@ import StandingsSlide from "@/components/presentation/StandingsSlide";
 import ThankYouSlide from "@/components/presentation/ThankYouSlide";
 import FixtureRevealSlide from "@/components/presentation/FixtureRevealSlide";
 import FullscreenImageSlide from "@/components/presentation/FullscreenImageSlide";
+import RandomizingSlide from "@/components/presentation/RandomizingSlide";
 
 interface NextUpTeaserProps {
   player: Player | null;
@@ -321,6 +322,8 @@ export default function PresentPage() {
 
       case "idle":
         return <WelcomeSlide key="welcome" teams={teams} />;
+      case "randomizing":
+        return <RandomizingSlide key="randomizing" />;
       default:
         return null;
     }
@@ -400,7 +403,7 @@ export default function PresentPage() {
       {!isFullscreen && (
         <button
           onClick={(e) => { e.stopPropagation(); enterFullscreen(); }}
-          className="absolute bottom-5 right-5 z-50 flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white/70 hover:text-white text-xs font-semibold px-3 py-2 rounded-lg backdrop-blur-sm transition-all pointer-events-auto"
+          className="absolute bottom-5 right-5 z-[9999] flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white/70 hover:text-white text-xs font-semibold px-3 py-2 rounded-lg backdrop-blur-sm transition-all pointer-events-auto shadow-2xl"
         >
           <Maximize2 size={13} /> Fullscreen
         </button>

@@ -1,9 +1,225 @@
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import { getLocalImage } from "./imageStorage";
 
 /**
- * Generic PDF exporter that takes element IDs and captures them as images.
- * Used for complex UI layouts that are hard to replicate with pure jsPDF.
+ * Adds an image with "object-fit: cover" behavior using jsPDF native clip().
+ * No stretching — the image is scaled to cover the container and clipped.
+ */
+function addCoverImage(
+  doc: any,
+  imgData: string,
+  x: number,
+  y: number,
+  containerW: number,
+  containerH: number
+) {
+  const props = doc.getImageProperties(imgData);
+  const imgW = props.width;
+  const imgH = props.height;
+
+  const containerRatio = containerW / containerH;
+  const imgRatio = imgW / imgH;
+
+  let renderW: number, renderH: number, offsetX: number, offsetY: number;
+
+  if (imgRatio > containerRatio) {
+    // Wider than container → fit height, clip width
+    renderH = containerH;
+    renderW = containerH * imgRatio;
+    offsetX = x - (renderW - containerW) / 2;
+    offsetY = y;
+  } else {
+    // Taller than container → fit width, clip height
+    renderW = containerW;
+    renderH = containerW / imgRatio;
+    offsetX = x;
+    offsetY = y - (renderH - containerH) / 2;
+  }
+
+  doc.saveGraphicsState();
+  // Clip to container rect (no border: "n" = no stroke)
+  doc.rect(x, y, containerW, containerH, "n");
+  doc.clip();
+  doc.addImage(imgData, "JPEG", offsetX, offsetY, renderW, renderH);
+  doc.restoreGraphicsState();
+}
+
+/**
+ * Programmatic Player Card PDF export using jsPDF drawing primitives.
+ * Uses addCoverImage for the player photo — no stretching, properly clipped.
+ */
+export async function exportPlayerCardPdf(player: any, allPlayers?: any[]) {
+  const players = allPlayers ? allPlayers : [player];
+  const w = 297; // A4 landscape mm
+  const h = 210;
+
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+  const gold: [number, number, number] = [234, 179, 8];
+  const dark: [number, number, number] = [5, 5, 5];
+  const white: [number, number, number] = [255, 255, 255];
+  const slate: [number, number, number] = [148, 163, 184];
+
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i];
+    if (i > 0) doc.addPage('a4', 'landscape');
+
+    // 1. Background
+    doc.setFillColor(dark[0], dark[1], dark[2]);
+    doc.rect(0, 0, w, h, 'F');
+
+    // 2. Subtle dot grid
+    doc.setFillColor(gold[0], gold[1], gold[2]);
+    for (let gx = 10; gx < w; gx += 20) {
+      for (let gy = 10; gy < h; gy += 20) {
+        doc.circle(gx, gy, 0.15, 'F');
+      }
+    }
+
+    // 3. LEFT HALF: Player Photo (clipped, cover)
+    const imgPadding = 14;
+    const imgX = imgPadding;
+    const imgY = imgPadding;
+    const imgW = w / 2 - imgPadding * 2; // ~134.5 mm
+    const imgH = h - imgPadding * 2;     // ~182 mm
+
+    try {
+      const photoSrc = p.image;
+      const photoData = await getImageData(photoSrc);
+      if (photoData) {
+        addCoverImage(doc, photoData, imgX, imgY, imgW, imgH);
+      } else {
+        doc.setFillColor(20, 20, 20);
+        doc.rect(imgX, imgY, imgW, imgH, 'F');
+      }
+    } catch (err) {
+      console.error("Failed to add image to PDF", err);
+      doc.setFillColor(20, 20, 20);
+      doc.rect(imgX, imgY, imgW, imgH, 'F');
+    }
+
+    // Photo frame
+    doc.setDrawColor(50, 50, 50);
+    doc.setLineWidth(0.3);
+    doc.rect(imgX, imgY, imgW, imgH, 'D');
+
+    // ID Badge (Overlay on photo)
+    doc.setFillColor(gold[0], gold[1], gold[2]);
+    doc.roundedRect(imgX + 6, imgY + 6, 28, 8, 2, 2, 'F');
+    doc.setTextColor(0, 0, 0);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.text(String(p.playerId || 'MSL-00'), imgX + 20, imgY + 11.5, { align: 'center' });
+
+    // 4. RIGHT HALF: Info
+    const infoX = w / 2 + 14;
+    const infoW = w / 2 - 28;
+    let currentY = 35;
+
+    // Role Label
+    doc.setDrawColor(gold[0], gold[1], gold[2]);
+    doc.setLineWidth(0.8);
+    doc.line(infoX, currentY - 1, infoX + 12, currentY - 1);
+    doc.setTextColor(gold[0], gold[1], gold[2]);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text(String(p.role || 'PLAYER').toUpperCase(), infoX + 16, currentY);
+
+    // Name
+    currentY += 15;
+    const nameParts = (p.name || "UNNAMED PLAYER").split(' ');
+    doc.setTextColor(white[0], white[1], white[2]);
+    doc.setFontSize(38);
+    doc.text(nameParts[0].toUpperCase(), infoX, currentY);
+
+    currentY += 14;
+    doc.setTextColor(gold[0], gold[1], gold[2]);
+    doc.setFontSize(32);
+    doc.text(nameParts.slice(1).join(' ').toUpperCase() || "NAME", infoX, currentY);
+
+    // Category Badge
+    currentY += 12;
+    doc.setFillColor(255, 255, 255, 0.05);
+    doc.roundedRect(infoX, currentY - 4, 30, 6, 1, 1, 'F');
+    doc.setTextColor(gold[0], gold[1], gold[2]);
+    doc.setFontSize(7);
+    doc.text(String(p.category || 'REGULAR').toUpperCase(), infoX + 15, currentY, { align: 'center' });
+
+    // Info Items Grid
+    currentY += 18;
+    const items = [
+      { label: 'LOCATION', value: p.location || 'N/A' },
+      { label: 'EXPERIENCE', value: (!p.previousTeam || p.previousTeam === 'None') ? 'NEW ENTRY' : p.previousTeam },
+      { label: 'CONTACT', value: p.phone || 'N/A' },
+      { label: 'STATUS', value: (p.status || 'UNSOLD').toUpperCase() }
+    ];
+
+    for (let j = 0; j < items.length; j++) {
+      const item = items[j];
+      const col = j % 2 === 0 ? infoX : infoX + (infoW / 2) + 4;
+      const row = currentY + Math.floor(j / 2) * 22;
+
+      // Card Background
+      doc.setFillColor(20, 20, 20);
+      doc.roundedRect(col, row - 6, (infoW / 2) - 2, 18, 2, 2, 'F');
+
+      // Label
+      doc.setTextColor(gold[0], gold[1], gold[2]);
+      doc.setFontSize(6);
+      doc.text(item.label, col + 4, row + 1);
+
+      // Value
+      doc.setTextColor(white[0], white[1], white[2]);
+      doc.setFontSize(9);
+      doc.text(String(item.value).toUpperCase(), col + 4, row + 8, { maxWidth: (infoW / 2) - 10 });
+    }
+
+    // Sold Price (if sold)
+    if (p.soldPrice) {
+      currentY += 50;
+      doc.setFillColor(gold[0], gold[1], gold[2], 0.1);
+      doc.roundedRect(infoX, currentY - 10, infoW, 20, 3, 3, 'F');
+
+      doc.setTextColor(gold[0], gold[1], gold[2]);
+      doc.setFontSize(8);
+      doc.text("FINAL AUCTION BID", infoX + 6, currentY - 2);
+
+      doc.setTextColor(white[0], white[1], white[2]);
+      doc.setFontSize(18);
+      doc.text(`\u20B9${p.soldPrice}L`, infoX + 6, currentY + 6);
+    }
+
+    // Footer
+    const footerY = h - 20;
+    doc.setDrawColor(40, 40, 40);
+    doc.setLineWidth(0.2);
+    doc.line(infoX, footerY, infoX + infoW, footerY);
+
+    doc.setTextColor(slate[0], slate[1], slate[2]);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.text('OFFICIAL PLAYER PROFILE CERTIFICATION', infoX, footerY + 6);
+    doc.setFontSize(7);
+    doc.text('MAHI SUPER LEAGUE \u00A9 2026', infoX, footerY + 11);
+
+    // Watermark
+    doc.setTextColor(20, 20, 20);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(80);
+    doc.text('MSL', w - 15, h - 15, { align: 'right' });
+  }
+
+  const name = player?.name?.replace(/\s+/g, '_').toUpperCase() || 'PLAYER';
+  const fileName = allPlayers
+    ? `MSL_All_Player_Profiles_${new Date().toISOString().slice(0, 10)}.pdf`
+    : `MSL_Player_Profile_${name}.pdf`;
+
+  doc.save(fileName);
+}
+
+/**
+ * Generic PDF exporter (kept for non-player usage like squad posters).
  */
 export async function exportToPdf(
   elementIds: string[],
@@ -14,101 +230,68 @@ export async function exportToPdf(
     unit?: "mm" | "px";
   } = {}
 ) {
-  const { orientation = "landscape", format = "a4", unit = "mm" } = options;
-
-  const doc = new jsPDF({
-    orientation: orientation,
-    unit: unit,
-    format: format,
-  });
-
-  const width = doc.internal.pageSize.getWidth();
-  const height = doc.internal.pageSize.getHeight();
+  const { orientation = "landscape" } = options;
+  let doc: any = null;
 
   for (let i = 0; i < elementIds.length; i++) {
     const element = document.getElementById(elementIds[i]);
     if (!element) continue;
+    if (i === 0) await new Promise(resolve => setTimeout(resolve, 1000));
 
     const canvas = await html2canvas(element, {
-      scale: 2,
+      scale: 1,
       useCORS: true,
       logging: false,
-      backgroundColor: null,
+      backgroundColor: '#050505',
+      width: 1920,
+      height: 1080,
+      onclone: (clonedDoc: Document) => {
+        const el = clonedDoc.getElementById(elementIds[i]);
+        if (el) {
+          el.style.position = 'static';
+          el.style.display = 'block';
+          el.style.visibility = 'visible';
+          el.style.opacity = '1';
+        }
+      }
     });
 
-    const imgData = canvas.toDataURL("image/png", 1.0);
-    const canvasWidth = canvas.width / 2; // adjusting for scale: 2
-    const canvasHeight = canvas.height / 2;
+    const imgData = canvas.toDataURL("image/jpeg", 0.85);
+    const W = canvas.width;
+    const H = canvas.height;
 
-    if (i > 0) {
-      doc.addPage(format === 'auto' ? [canvasWidth, canvasHeight] : format, orientation);
-    } else if (format === 'auto') {
-      (doc as any).deletePage(1);
-      doc.addPage([canvasWidth, canvasHeight], orientation);
-    }
-
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-
-    let finalWidth = canvasWidth;
-    let finalHeight = canvasHeight;
-
-    if (format !== 'auto') {
-      const canvasAspect = canvas.width / canvas.height;
-      const pageAspect = pageWidth / pageHeight;
-
-      if (canvasAspect > pageAspect) {
-        finalWidth = pageWidth;
-        finalHeight = finalWidth / canvasAspect;
-      } else {
-        finalHeight = pageHeight;
-        finalWidth = finalHeight * canvasAspect;
-      }
+    if (i === 0) {
+      doc = new jsPDF({
+        orientation: W > H ? 'landscape' : 'portrait',
+        unit: 'px',
+        format: [W, H],
+        hotfixes: ['px_scaling'],
+      });
     } else {
-      finalWidth = pageWidth;
-      finalHeight = pageHeight;
+      doc.addPage([W, H], W > H ? 'landscape' : 'portrait');
     }
-
-    const xOffset = (pageWidth - finalWidth) / 2;
-    const yOffset = (pageHeight - finalHeight) / 2;
-
-    doc.addImage(imgData, "PNG", xOffset, yOffset, finalWidth, finalHeight, undefined, 'FAST');
-
-    // Link Preservation Logic: Scan elements for <a> tags and overlay them as PDF links
-    const links = element.querySelectorAll('a');
-    links.forEach(link => {
-      const rect = link.getBoundingClientRect();
-      const parentRect = element.getBoundingClientRect();
-      
-      // Calculate relative position (0 to 1)
-      const relX = (rect.left - parentRect.left) / parentRect.width;
-      const relY = (rect.top - parentRect.top) / parentRect.height;
-      const relW = rect.width / parentRect.width;
-      const relH = rect.height / parentRect.height;
-
-      // Map to PDF coordinates (accounting for image scaling and offsets)
-      const pdfLinkX = xOffset + (relX * finalWidth);
-      const pdfLinkY = yOffset + (relY * finalHeight);
-      const pdfLinkW = relW * finalWidth;
-      const pdfLinkH = relH * finalHeight;
-
-      if (link.href && (link.href.startsWith('http') || link.href.startsWith('mailto') || link.href.startsWith('tel') || link.href.startsWith('wa.me'))) {
-        doc.link(pdfLinkX, pdfLinkY, pdfLinkW, pdfLinkH, { url: link.href });
-      }
-    });
+    doc.addImage(imgData, "JPEG", 0, 0, W, H, undefined, 'FAST');
   }
 
-  doc.save(filename);
+  if (doc) doc.save(filename);
 }
+
 
 /**
  * Helper to get Base64 data from URL for jsPDF
  */
 async function getImageData(url: string): Promise<string> {
   if (!url) return "";
+
+  // Support local IndexedDB images
+  const src = url.startsWith('local-img://') ? await getLocalImage(url) : url;
+  if (!src) return "";
+
   return new Promise((resolve) => {
     const img = new Image();
-    img.crossOrigin = "Anonymous";
+    if (!src.startsWith('data:')) {
+      img.crossOrigin = "anonymous";
+    }
     img.onload = () => {
       const canvas = document.createElement("canvas");
       canvas.width = img.width;
@@ -116,13 +299,16 @@ async function getImageData(url: string): Promise<string> {
       const ctx = canvas.getContext("2d");
       if (ctx) {
         ctx.drawImage(img, 0, 0);
-        resolve(canvas.toDataURL("image/png"));
+        resolve(canvas.toDataURL("image/jpeg", 0.8));
       } else {
         resolve("");
       }
     };
-    img.onerror = () => resolve("");
-    img.src = url;
+    img.onerror = () => {
+      console.warn("Failed to load image for PDF:", src.substring(0, 50) + "...");
+      resolve("");
+    };
+    img.src = src;
   });
 }
 
@@ -148,7 +334,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
   // 1. Background (White)
   doc.setFillColor(255, 255, 255);
   doc.rect(0, 0, width, height, 'F');
-  
+
   // Subtle Tech Grid (Dots)
   doc.setFillColor(mslYellow[0], mslYellow[1], mslYellow[2]);
   for (let x = 10; x < width; x += 20) {
@@ -193,7 +379,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
   const iconW = 40;
   const iconH = 65;
   const iconGap = 10;
-  
+
   const iconX = gridStartX;
   const iconY = gridStartY;
 
@@ -231,7 +417,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(6);
       doc.text(`SIZE: ${iconP.jerseySize || "NA"}`, iconX + 20, iconY + (iconH - 5), { align: "center" });
-      
+
       if (iconP.phone) {
         doc.setTextColor(slate400[0], slate400[1], slate400[2]);
         doc.setFontSize(5);
@@ -247,7 +433,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
   const gapY = 12;
 
   const regularPlayers = players.filter(p => p.name !== team.iconPlayerName);
-  
+
   // Starting position logic: If icon exists, start regular players after it.
   // Otherwise, start from the left margin.
   let currentGridX = team.iconPlayerName ? gridStartX + iconW + iconGap : gridStartX;
@@ -255,7 +441,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
 
   for (let i = 0; i < regularPlayers.length; i++) {
     const p = regularPlayers[i];
-    
+
     // Check if we need to wrap to next row
     if (currentGridX + pW > width - 20) {
       currentGridX = gridStartX;
@@ -283,17 +469,17 @@ export async function exportSquadPoster(team: any, players: any[]) {
     doc.rect(px + 4, py + (pH - 22), pW - 8, 3, 'F');
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(5);
-    doc.text(p.role.toUpperCase(), px + pW/2, py + (pH - 19.8), { align: "center" });
+    doc.text(p.role.toUpperCase(), px + pW / 2, py + (pH - 19.8), { align: "center" });
 
     // Name
     doc.setTextColor(slate900[0], slate900[1], slate900[2]);
     doc.setFontSize(7);
-    doc.text(p.name.toUpperCase(), px + pW/2, py + (pH - 13), { align: "center", maxWidth: pW - 2 });
+    doc.text(p.name.toUpperCase(), px + pW / 2, py + (pH - 13), { align: "center", maxWidth: pW - 2 });
 
     // Price
     doc.setTextColor(mslYellow[0], mslYellow[1], mslYellow[2]);
     doc.setFontSize(7);
-    doc.text(`₹${p.soldPrice}L`, px + pW/2, py + (pH - 9), { align: "center" });
+    doc.text(`₹${p.soldPrice}L`, px + pW / 2, py + (pH - 9), { align: "center" });
 
     // Size/Ph
     if (p.jerseySize || p.phone) {
@@ -301,12 +487,12 @@ export async function exportSquadPoster(team: any, players: any[]) {
       doc.roundedRect(px + 4, py + (pH - 6), pW - 8, 3, 0.5, 0.5, 'F');
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(5);
-      doc.text(`SZ: ${p.jerseySize || "NA"}`, px + pW/2, py + (pH - 3.8), { align: "center" });
-      
+      doc.text(`SZ: ${p.jerseySize || "NA"}`, px + pW / 2, py + (pH - 3.8), { align: "center" });
+
       if (p.phone) {
         doc.setTextColor(slate400[0], slate400[1], slate400[2]);
         doc.setFontSize(4);
-        doc.text(`PH: ${p.phone}`, px + pW/2, py + (pH - 0.5), { align: "center" });
+        doc.text(`PH: ${p.phone}`, px + pW / 2, py + (pH - 0.5), { align: "center" });
       }
     }
   }
@@ -323,20 +509,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
   doc.setFontSize(6);
   doc.text(`REGISTRY AUTHENTICATED: ${new Date().toLocaleDateString('en-GB')}`, 20, footerY + 12);
 
-  // WhatsApp Button
-  const btnW = 80;
-  const btnH = 12;
-  const btnX = (width - btnW) / 2;
-  const btnY = height - 18;
-
-  doc.setFillColor(37, 211, 102); // WA Green
-  doc.roundedRect(btnX, btnY, btnW, btnH, 3, 3, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(9);
-  doc.text("CONNECT WITH ADMIN ON WHATSAPP", width / 2, btnY + 7.5, { align: "center" });
-  doc.link(btnX, btnY, btnW, btnH, { url: 'https://wa.me/918086575836?text=Hi%20Nazeem,%20I%20have%20an%20enquiry%20regarding%20MSL%202026' });
-
-  doc.save(`SQUAD_${team.name.replace(/\s+/g, '_').toUpperCase()}.pdf`);
+  doc.save(`MSL_Squad_Poster_${team.name.replace(/\s+/g, '_').toUpperCase()}.pdf`);
 }
 
 export function exportPointsTable(standings: any, pools: any, teams: any[]) {
@@ -457,7 +630,7 @@ export function exportPointsTable(standings: any, pools: any, teams: any[]) {
   doc.setFontSize(7);
   doc.text("Generated by and copyright goes to MSL committee", width / 2, height - 8, { align: "center" });
 
-  doc.save("MSL_2026_Standings.pdf");
+  doc.save("MSL_Points_Table_2026.pdf");
 }
 
 export function exportMatchSchedule(fixtures: any[], teams: any[]) {
@@ -540,7 +713,7 @@ export function exportMatchSchedule(fixtures: any[], teams: any[]) {
   doc.setFontSize(7);
   doc.text("Generated by and copyright goes to MSL committee", width / 2, height - 8, { align: "center" });
 
-  doc.save("MSL_2026_Match_Schedule.pdf");
+  doc.save("MSL_Match_Schedule_2026.pdf");
 }
 
 export function exportSinglePlayerProfile(player: any) {
@@ -626,7 +799,7 @@ export function exportSinglePlayerProfile(player: any) {
   doc.text("REGISTRY 2026", width - 45, height - 26, { align: "center" });
 
 
-  doc.save(`PLAYER_${player.name.replace(/\s+/g, '_').toUpperCase()}.pdf`);
+  doc.save(`MSL_Player_Profile_${player.name.replace(/\s+/g, '_').toUpperCase()}.pdf`);
 }
 
 export function exportPlayerProfiles(players: any[]) {

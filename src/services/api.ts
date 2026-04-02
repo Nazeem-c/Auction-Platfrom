@@ -118,11 +118,11 @@ export const api = {
   
   // --- Tournament ---
   getPools: async (): Promise<any> => {
-    const res = await fetch(`${API_URL}/pools/active`);
+    const res = await fetch(`${API_URL}/pools`);
     return res.json();
   },
   updatePools: async (data: any): Promise<any> => {
-    const res = await fetch(`${API_URL}/pools/active`, {
+    const res = await fetch(`${API_URL}/pools`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),

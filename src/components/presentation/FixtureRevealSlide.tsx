@@ -44,7 +44,7 @@ export default function FixtureRevealSlide({ revealIndex }: FixtureRevealSlidePr
               Match {revealIndex + 1} Reveal
            </span>
         </div>
-        <h1 className="text-7xl font-display font-black tracking-tighter text-white uppercase italic-none">
+        <h1 className="text-7xl font-display font-black tracking-tighter text-white uppercase">
           POOL <span className="text-primary">{currentMatch.pool}</span> MATCHUP
         </h1>
       </motion.div>

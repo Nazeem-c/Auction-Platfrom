@@ -4,7 +4,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/services/api";
 import { useAuctionStore } from "@/store/auctionStore";
 import AppLayout from "@/components/AppLayout";
@@ -18,7 +17,6 @@ import TournamentPage from "@/pages/TournamentPage";
 import SpectatorPage from "@/pages/SpectatorPage";
 import PresentPage from "@/pages/PresentPage";
 import PresenterControlPage from "@/pages/PresenterControlPage";
-import LoginPage from "@/pages/LoginPage";
 import RegisterPlayerPage from "@/pages/RegisterPlayerPage";
 import RegisterTeamPage from "@/pages/RegisterTeamPage";
 import SettingsPage from "@/pages/SettingsPage";
@@ -26,12 +24,6 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated, loading } = useAuth();
-  if (loading) return <div className="min-h-screen bg-background flex items-center justify-center"><div className="text-gold text-xl">Loading Auth...</div></div>;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
-  return <>{children}</>;
-};
 
 const DataProvider = ({ children }: { children: React.ReactNode }) => {
   const hydrateStore = useAuctionStore((state) => state.hydrateStore);
@@ -55,6 +47,7 @@ const DataProvider = ({ children }: { children: React.ReactNode }) => {
             roundHistory: [],
             shuffledOrder: [],
             currentIndex: -1,
+            auctionCount: 0,
             currentBid: settings?.defaultBasePrice || 100,
             currentBidderId: null,
             bidHistory: [],
@@ -81,7 +74,7 @@ const DataProvider = ({ children }: { children: React.ReactNode }) => {
               id: "global",
               defaultBasePrice: 100,
               bidIncrement: 100,
-              maxPlayersPerTeam: 9,
+              maxPlayersPerTeam: 10,
               defaultTeamPurse: 5000
             } 
           });
@@ -118,24 +111,23 @@ const App = () => (
         <DataProvider>
           <Routes>
             {/* Public routes */}
-            <Route path="/login" element={<LoginPage />} />
             <Route path="/register/player" element={<RegisterPlayerPage />} />
             <Route path="/register/team" element={<RegisterTeamPage />} />
             <Route path="/spectator" element={<SpectatorPage />} />
             <Route path="/present" element={<PresentPage />} />
 
-            {/* Protected admin routes */}
-            <Route path="/presenter" element={<ProtectedRoute><AppLayout><PresenterControlPage /></AppLayout></ProtectedRoute>} />
+            {/* Admin routes (formerly protected) */}
+            <Route path="/presenter" element={<AppLayout><PresenterControlPage /></AppLayout>} />
 
-            {/* Protected admin routes */}
-            <Route path="/" element={<ProtectedRoute><AppLayout><DashboardPage /></AppLayout></ProtectedRoute>} />
-            <Route path="/players" element={<ProtectedRoute><AppLayout><PlayersPage /></AppLayout></ProtectedRoute>} />
-            <Route path="/teams" element={<ProtectedRoute><AppLayout><TeamsPage /></AppLayout></ProtectedRoute>} />
-            <Route path="/auction" element={<ProtectedRoute><AuctionPage /></ProtectedRoute>} />
-            <Route path="/results" element={<ProtectedRoute><AppLayout><ResultsPage /></AppLayout></ProtectedRoute>} />
-            <Route path="/analysis" element={<ProtectedRoute><AppLayout><AnalysisPage /></AppLayout></ProtectedRoute>} />
-            <Route path="/tournament" element={<ProtectedRoute><AppLayout><TournamentPage /></AppLayout></ProtectedRoute>} />
-            <Route path="/settings" element={<ProtectedRoute><AppLayout><SettingsPage /></AppLayout></ProtectedRoute>} />
+            {/* Admin routes (formerly protected) */}
+            <Route path="/" element={<AppLayout><DashboardPage /></AppLayout>} />
+            <Route path="/players" element={<AppLayout><PlayersPage /></AppLayout>} />
+            <Route path="/teams" element={<AppLayout><TeamsPage /></AppLayout>} />
+            <Route path="/auction" element={<AuctionPage />} />
+            <Route path="/results" element={<AppLayout><ResultsPage /></AppLayout>} />
+            <Route path="/analysis" element={<AppLayout><AnalysisPage /></AppLayout>} />
+            <Route path="/tournament" element={<AppLayout><TournamentPage /></AppLayout>} />
+            <Route path="/settings" element={<AppLayout><SettingsPage /></AppLayout>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>

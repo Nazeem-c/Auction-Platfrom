@@ -378,7 +378,7 @@ export default function AnalysisPage() {
                 })}
                 {saleHistory.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="p-12 text-center text-muted-foreground italic">
+                    <td colSpan={5} className="p-12 text-center text-muted-foreground font-medium">
                       No sales recorded yet. Start the auction to see data here.
                     </td>
                   </tr>

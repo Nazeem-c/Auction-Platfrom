@@ -3,7 +3,92 @@
     "poolA": [],
     "poolB": []
   },
-  "fixtures": [],
+  "fixtures": [
+    {
+      "id": "f-A-0-1-1774682901008",
+      "pool": "A",
+      "homeTeamId": "t1",
+      "awayTeamId": "t2",
+      "status": "scheduled"
+    },
+    {
+      "id": "f-A-0-2-1774682901008",
+      "pool": "A",
+      "homeTeamId": "t1",
+      "awayTeamId": "t3",
+      "status": "scheduled"
+    },
+    {
+      "id": "f-A-0-3-1774682901008",
+      "pool": "A",
+      "homeTeamId": "t1",
+      "awayTeamId": "t5",
+      "status": "scheduled"
+    },
+    {
+      "id": "f-A-1-2-1774682901008",
+      "pool": "A",
+      "homeTeamId": "t2",
+      "awayTeamId": "t3",
+      "status": "scheduled"
+    },
+    {
+      "id": "f-A-1-3-1774682901008",
+      "pool": "A",
+      "homeTeamId": "t2",
+      "awayTeamId": "t5",
+      "status": "scheduled"
+    },
+    {
+      "id": "f-A-2-3-1774682901008",
+      "pool": "A",
+      "homeTeamId": "t3",
+      "awayTeamId": "t5",
+      "status": "scheduled"
+    },
+    {
+      "id": "f-B-0-1-1774682901008",
+      "pool": "B",
+      "homeTeamId": "t6",
+      "awayTeamId": "t8",
+      "status": "scheduled"
+    },
+    {
+      "id": "f-B-0-2-1774682901008",
+      "pool": "B",
+      "homeTeamId": "t6",
+      "awayTeamId": "t4",
+      "status": "scheduled"
+    },
+    {
+      "id": "f-B-0-3-1774682901008",
+      "pool": "B",
+      "homeTeamId": "t6",
+      "awayTeamId": "t7",
+      "status": "scheduled"
+    },
+    {
+      "id": "f-B-1-2-1774682901008",
+      "pool": "B",
+      "homeTeamId": "t8",
+      "awayTeamId": "t4",
+      "status": "scheduled"
+    },
+    {
+      "id": "f-B-1-3-1774682901008",
+      "pool": "B",
+      "homeTeamId": "t8",
+      "awayTeamId": "t7",
+      "status": "scheduled"
+    },
+    {
+      "id": "f-B-2-3-1774682901008",
+      "pool": "B",
+      "homeTeamId": "t4",
+      "awayTeamId": "t7",
+      "status": "scheduled"
+    }
+  ],
   "standings": [
     {
       "id": "t4",
@@ -84,6 +169,86 @@
       "drawn": 0,
       "points": 0,
       "nrr": 0
+    },
+    {
+      "id": "t1",
+      "teamId": "t1",
+      "played": 0,
+      "won": 0,
+      "lost": 0,
+      "drawn": 0,
+      "points": 0,
+      "gd": 0
+    },
+    {
+      "id": "t2",
+      "teamId": "t2",
+      "played": 0,
+      "won": 0,
+      "lost": 0,
+      "drawn": 0,
+      "points": 0,
+      "gd": 0
+    },
+    {
+      "id": "t3",
+      "teamId": "t3",
+      "played": 0,
+      "won": 0,
+      "lost": 0,
+      "drawn": 0,
+      "points": 0,
+      "gd": 0
+    },
+    {
+      "id": "t5",
+      "teamId": "t5",
+      "played": 0,
+      "won": 0,
+      "lost": 0,
+      "drawn": 0,
+      "points": 0,
+      "gd": 0
+    },
+    {
+      "id": "t6",
+      "teamId": "t6",
+      "played": 0,
+      "won": 0,
+      "lost": 0,
+      "drawn": 0,
+      "points": 0,
+      "gd": 0
+    },
+    {
+      "id": "t8",
+      "teamId": "t8",
+      "played": 0,
+      "won": 0,
+      "lost": 0,
+      "drawn": 0,
+      "points": 0,
+      "gd": 0
+    },
+    {
+      "id": "t4",
+      "teamId": "t4",
+      "played": 0,
+      "won": 0,
+      "lost": 0,
+      "drawn": 0,
+      "points": 0,
+      "gd": 0
+    },
+    {
+      "id": "t7",
+      "teamId": "t7",
+      "played": 0,
+      "won": 0,
+      "lost": 0,
+      "drawn": 0,
+      "points": 0,
+      "gd": 0
     }
   ],
   "players": [
@@ -209,7 +374,7 @@
       "phone": "9846625711",
       "jerseySize": "XXL (Double Extra Large)",
       "previousTeam": "Netherland Palakkal",
-      "image": "https://lh3.googleusercontent.com/d/1Beki6bQfs5ErJTq-8ODEOS3nYZoWnwu9=w800",
+      "image": "https://lh3.googleusercontent.com/d/1SBdtsPEoq_utJTjUny2frvZ4w9xCBciI=w800",
       "videoLink": "",
       "status": "unsold",
       "soldPrice": null,
@@ -1938,14 +2103,14 @@
     {
       "id": "MSL26067",
       "playerId": "MSL26067",
-      "name": "Muhammed hafiz",
-      "category": "Forward",
-      "role": "Forward",
-      "location": "Thayyilakkadavu",
-      "phone": "9037403839",
+      "name": "Ajilan",
+      "category": "Goal Keeper",
+      "role": "Goal Keeper",
+      "location": "Palakkal",
+      "phone": "8891636509",
       "jerseySize": "M (Medium)",
-      "previousTeam": "None",
-      "image": "https://lh3.googleusercontent.com/d/1QzVfiQBLGyMqYPSCXSGmwvtHO73eZ-ex=w800",
+      "previousTeam": "Lions Palakkal",
+      "image": "https://lh3.googleusercontent.com/d/1Xcjtir8eTPKlFS6WFBJoiEPD0vuEIIVf=w800",
       "videoLink": "",
       "status": "unsold",
       "soldPrice": null,
@@ -2246,14 +2411,14 @@
     {
       "id": "MSL26078",
       "playerId": "MSL26078",
-      "name": "Muhammed",
+      "name": "Muhammed Anas",
       "category": "Forward",
       "role": "Forward",
       "location": "Palakkel",
       "phone": "9995046450",
       "jerseySize": "M (Medium)",
       "previousTeam": "None",
-      "image": "https://lh3.googleusercontent.com/d/1DutH6gwjlXotplkpTexgGmDAMX3J-ixz=w800",
+      "image": "https://lh3.googleusercontent.com/d/1GLyjFRIdFX2Sm_ZwN0q2lDtV1UhxtFGe=w800",
       "videoLink": "",
       "status": "unsold",
       "soldPrice": null,
@@ -2287,6 +2452,34 @@
       "soldPrice": null,
       "soldTo": null,
       "number": "79",
+      "basePrice": 100,
+      "country": "India",
+      "stats": {
+        "pace": 50,
+        "shooting": 50,
+        "passing": 50,
+        "dribbling": 50,
+        "defending": 50,
+        "physical": 50
+      },
+      "isIcon": false
+    },
+    {
+      "id": "MSL26080",
+      "playerId": "MSL26080",
+      "name": "Haseeb",
+      "category": "Defender",
+      "role": "Defender",
+      "location": "Palakkal",
+      "phone": "7558032527",
+      "jerseySize": "L (Large)",
+      "previousTeam": "None",
+      "image": "https://lh3.googleusercontent.com/d/1bKN3qhQsqpKJ7mb0Y8aQKBJ9qzkPsniO=w800",
+      "videoLink": "",
+      "status": "unsold",
+      "soldPrice": null,
+      "soldTo": null,
+      "number": "80",
       "basePrice": 100,
       "country": "India",
       "stats": {
@@ -2424,7 +2617,9 @@
     "currentIndex": -1,
     "currentRound": 0,
     "roundHistory": [],
-    "showRules": false
+    "showRules": false,
+    "auctionCount": 0,
+    "isRandomizing": false
   },
   "saleHistory": [],
   "settings": {
@@ -2433,7 +2628,7 @@
     "minPlayersPerTeam": 5,
     "defaultBasePrice": 100,
     "bidIncrement": 100,
-    "maxPlayersPerTeam": 10,
+    "maxPlayersPerTeam": 9,
     "defaultTeamPurse": 5000
   },
   "$schema": "./node_modules/json-server/schema.json"

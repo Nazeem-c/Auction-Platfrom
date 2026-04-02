@@ -20,6 +20,18 @@ export default function BidPanel() {
     setCustomAmounts((prev) => ({ ...prev, [teamId]: "" }));
   };
 
+  const hasGK = (team: any) => {
+    // Check sold players in current session
+    const soldPlayers = players.filter(p => team.players.includes(p.id));
+    if (soldPlayers.some(p => p.role.toLowerCase().includes('goal'))) return true;
+    
+    // Check if icon player is a GK (by name/isIcon)
+    const iconPlayer = players.find(p => p.name === team.iconPlayerName && p.isIcon);
+    if (iconPlayer?.role.toLowerCase().includes('goal')) return true;
+    
+    return false;
+  };
+
   if (!auction.currentPlayerId) return null;
 
   return (
@@ -46,7 +58,7 @@ export default function BidPanel() {
         {/* 8 Team Grid (4 cols x 2 rows or similar) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 pb-1">
           {teams.map((t) => {
-            const slotsNeeded = Math.max(0, (settings?.maxPlayersPerTeam || 9) - (t.players.length + 1));
+            const slotsNeeded = Math.max(0, (settings?.maxPlayersPerTeam || 10) - (t.players.length + 1));
             const budgetReserved = slotsNeeded * (settings?.defaultBasePrice || 100);
             const maxPossibleBid = t.remainingPurse - budgetReserved;
             const isFirstBid = auction.bidHistory.length === 0;
@@ -77,7 +89,19 @@ export default function BidPanel() {
                       <SafeImage src={t.logo} alt={t.name} className="w-full h-full object-contain" />
                     </div>
                     <div className="overflow-hidden">
-                      <p className="font-bold text-xs truncate leading-tight uppercase tracking-wider">{t.name}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="font-bold text-xs truncate leading-tight uppercase tracking-wider">{t.name}</p>
+                        {!hasGK(t) && (
+                          <span className="text-[7px] font-black bg-red-500/20 text-red-500 px-1 rounded border border-red-500/30 flex items-center gap-0.5 shrink-0" title="Goal Keeper Needed!">
+                            GK NEEDED
+                          </span>
+                        )}
+                        {hasGK(t) && (
+                           <span className="text-[7px] font-black bg-green-500/20 text-green-500 px-1 rounded border border-green-500/30 flex items-center gap-0.5 shrink-0">
+                             GK ✓
+                           </span>
+                        )}
+                      </div>
                       <p className="text-[9px] text-muted-foreground font-semibold">₹{t.remainingPurse} left</p>
                     </div>
                   </div>

@@ -24,8 +24,8 @@ export default function RulesDisplay() {
     {
       icon: <Users className="text-blue-400" size={32} />,
       title: "ടീം അംഗങ്ങൾ | Squad Requirement",
-      desc: `ഓരോ ടീമിലും കുറഞ്ഞത് ${settings.maxPlayersPerTeam} കളിക്കാർ ഉണ്ടായിരിക്കണം.`,
-      eng: `Each team should ideally have ${settings.maxPlayersPerTeam} players.`,
+      desc: `ഓരോ ടീമിലും ഐക്കൺ പ്ലെയർ ഉൾപ്പെടെ ${settings.maxPlayersPerTeam} കളിക്കാർ ഉണ്ടായിരിക്കണം.`,
+      eng: `Each team must have ${settings.maxPlayersPerTeam} players including Icon Player.`,
       color: "from-blue-500/20 to-indigo-500/10"
     },
     {
@@ -48,6 +48,13 @@ export default function RulesDisplay() {
       desc: "വിറ്റുപോകാത്ത കളിക്കാർ രണ്ടാം ഘട്ടത്തിൽ വീണ്ടും ലേലത്തിൽ വരും.",
       eng: "Unsold players will be re-auctioned in the second round.",
       color: "from-red-500/20 to-rose-500/10"
+    },
+    {
+      icon: <ShieldCheck className="text-cyan-400" size={32} />,
+      title: "ഗോൾകീപ്പർ നിർബന്ധം | Mandatory GK",
+      desc: "ഓരോ ടീമിലും ഒരു ഗോൾകീപ്പർ നിർബന്ധമായും ഉണ്ടായിരിക്കണം.",
+      eng: "Each team must have at least one Goalkeeper in the squad.",
+      color: "from-cyan-500/20 to-blue-500/10"
     }
   ];
 
@@ -56,38 +63,29 @@ export default function RulesDisplay() {
       variants={container}
       initial="hidden"
       animate="show"
-      className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4"
+      className="flex flex-col gap-5 pt-2"
     >
       {rules.map((rule, idx) => (
         <motion.div
           key={idx}
           variants={item}
-          className={`relative group overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${rule.color} p-6 backdrop-blur-xl shadow-2xl transition-all duration-300 hover:border-white/30 hover:shadow-primary/10`}
+          className="relative group flex items-start gap-4 py-2 border-b border-white/5 last:border-0"
         >
-          {/* Animated Glow Border */}
-          <div className="absolute inset-0 z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-             <div className="absolute inset-[-100%] bg-gradient-to-tr from-primary/20 via-transparent to-primary/20 animate-spin-slow" />
+          <div className={`shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br ${rule.color} flex items-center justify-center border border-white/10 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+            {rule.icon}
           </div>
-
-          <div className="relative z-10 flex gap-6">
-            <div className="shrink-0 w-16 h-16 rounded-2xl bg-black/40 flex items-center justify-center border border-white/5 shadow-inner group-hover:scale-110 transition-transform duration-300">
-              {rule.icon}
-            </div>
-            <div className="flex flex-col justify-center">
-              <h4 className="font-black text-xl text-white mb-2 tracking-wide uppercase leading-tight">
-                {rule.title}
-              </h4>
-              <p className="text-yellow-400/90 text-sm font-bold mb-1 leading-relaxed">
-                {rule.desc}
-              </p>
-              <p className="text-[11px] text-white/40 font-black uppercase tracking-widest italic font-sans">
-                {rule.eng}
-              </p>
-            </div>
+          
+          <div className="flex flex-col min-w-0">
+            <h4 className="font-black text-base text-white mb-0.5 tracking-tight uppercase leading-none">
+              {rule.title}
+            </h4>
+            <p className="text-yellow-400 text-sm font-bold leading-snug mb-0.5">
+              {rule.desc}
+            </p>
+            <p className="text-[10px] text-white/40 font-black uppercase tracking-widest leading-none">
+              {rule.eng}
+            </p>
           </div>
-
-          {/* Decorative Corner */}
-          <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-white/5 to-transparent rounded-bl-3xl pointer-events-none" />
         </motion.div>
       ))}
     </motion.div>

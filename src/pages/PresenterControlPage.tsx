@@ -127,6 +127,22 @@ export default function PresenterControlPage() {
         </Button>
 
         <Button
+          variant={
+            isActive("fullscreen-image") && currentSlide.imageUrl === "/trophy-reveal.jpg"
+              ? "default"
+              : "outline"
+          }
+          className="h-20 flex-col gap-2 relative overflow-hidden group border-amber-500/30"
+          onClick={() =>
+            pushSlide({ type: "fullscreen-image", imageUrl: "/trophy-reveal.jpg" })
+          }
+        >
+          <div className="absolute inset-0 bg-gradient-to-tr from-amber-500/10 to-transparent group-hover:from-amber-500/20 transition-colors" />
+          <Trophy size={20} className="text-amber-500 relative z-10" />
+          <span className="text-xs text-amber-500 font-bold relative z-10">Trophy Reveal</span>
+        </Button>
+
+        <Button
           variant={isActive("leaderboard") ? "default" : "outline"}
           className="h-20 flex-col gap-2"
           onClick={() =>

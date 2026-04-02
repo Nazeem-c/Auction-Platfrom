@@ -15,6 +15,9 @@ const syncChannel =
     ? new BroadcastChannel(CHANNEL_KEY)
     : null;
 
+let revealTimer: any = null;
+let pendingReveal: (() => void) | null = null;
+
 function applyIncomingState(payload: any) {
   if (!payload) return;
   const ts = payload._ts ?? 0;
@@ -145,6 +148,7 @@ interface AuctionStore {
   setRound: (round: number) => void;
   manualAssignPlayer: (teamId: string, playerId: string, amount: number) => void;
   updateSalePrice: (playerId: string, newAmount: number) => void;
+  skipAnimation: () => void;
 
   updateSettings: (newSettings: Partial<GlobalSettings>) => void;
 }
@@ -159,7 +163,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     id: "global",
     defaultBasePrice: 100,
     bidIncrement: 100,
-    maxPlayersPerTeam: 9,
+    maxPlayersPerTeam: 10,
     defaultTeamPurse: 5000
   },
   auction: {
@@ -170,8 +174,10 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     bidHistory: [],
     shuffledOrder: [],
     currentIndex: -1,
+    auctionCount: 0,
     showRules: false,
     currentRound: 0,
+    isRandomizing: false,
     roundHistory: [],
   },
 
@@ -294,6 +300,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         currentBid: s.settings.defaultBasePrice,
         currentBidderId: null,
         bidHistory: [],
+        auctionCount: 1,
         currentRound: 1,
         roundHistory: [{ round: 1, shuffledOrder: shuffled }],
       },
@@ -316,38 +323,68 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     }
     const nextId = auction.shuffledOrder[idx];
     const player = players.find((p) => p.id === nextId);
-
     if (player?.category === "Icon" && player.videoLink) {
       usePresentationStore.getState().pushSlide({
         type: "video",
         videoUrl: player.videoLink,
         title: player.name,
       });
+    } else {
+      usePresentationStore.getState().pushSlide({ type: "randomizing" });
     }
 
-    set((s) => ({
-      players: s.players.map((p) =>
-        p.id === nextId ? { ...p, status: "active" } : p.status === "active" ? { ...p, status: "unsold" } : p
-      ),
-      auction: {
-        ...s.auction,
-        currentIndex: idx,
-        currentPlayerId: nextId,
-        currentBid: s.settings.defaultBasePrice,
-        currentBidderId: null,
-        bidHistory: [],
-      },
-    }));
+    // Clear any existing timer
+    if (revealTimer) clearTimeout(revealTimer);
+    
+    set((s) => ({ auction: { ...s.auction, isRandomizing: true } }));
     broadcastState(get());
+
+    // Delay the actual player reveal on presentation for 2.5s unless it's a video
+    const revealDelay = (player?.category === "Icon" && player.videoLink) ? 0 : 2500;
+
+    pendingReveal = () => {
+      set((s) => ({
+        players: s.players.map((p) =>
+          p.id === nextId ? { ...p, status: "active" } : p.status === "active" ? { ...p, status: "unsold" } : p
+        ),
+        auction: {
+          ...s.auction,
+          isRandomizing: false,
+          currentIndex: idx,
+          currentPlayerId: nextId,
+          currentBid: s.settings.defaultBasePrice,
+          currentBidderId: null,
+          bidHistory: [],
+          auctionCount: s.auction.auctionCount + 1,
+        },
+      }));
+      if (!(player?.category === "Icon" && player.videoLink)) {
+        usePresentationStore.getState().pushSlide({ type: "auction" });
+      }
+      broadcastState(get());
+      api.updateAuctionState(get().auction).catch(console.error);
+      revealTimer = null;
+      pendingReveal = null;
+    };
+
+    if (revealDelay === 0) {
+      pendingReveal();
+    } else {
+      revealTimer = setTimeout(pendingReveal, revealDelay);
+    }
   },
 
   prevPlayer: () => {
     const { auction, players } = get();
     if (auction.currentIndex <= 0) return;
+    
+    // Find the previous player (regardless of status/sold/unsold for admin navigation)
     const prevIdx = auction.currentIndex - 1;
     const prevId = auction.shuffledOrder[prevIdx];
     const player = players.find((p) => p.id === prevId);
-    if (!player || player.status === "sold") return;
+    
+    if (!player) return;
+
     set((s) => ({
       players: s.players.map((p) =>
         p.id === prevId ? { ...p, status: "active" } : p.status === "active" ? { ...p, status: "unsold" } : p
@@ -356,9 +393,10 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         ...s.auction,
         currentIndex: prevIdx,
         currentPlayerId: prevId,
-        currentBid: player?.basePrice || s.settings.defaultBasePrice,
+        currentBid: player.basePrice || s.settings.defaultBasePrice,
         currentBidderId: null,
         bidHistory: [],
+        auctionCount: Math.max(1, s.auction.auctionCount - 1),
       },
     }));
     broadcastState(get());
@@ -382,22 +420,50 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         videoUrl: rand.videoLink,
         title: rand.name,
       });
+    } else {
+      usePresentationStore.getState().pushSlide({ type: "randomizing" });
     }
 
-    set((s) => ({
-      players: s.players.map((p) =>
-        p.id === rand.id ? { ...p, status: "active" } : p.status === "active" ? { ...p, status: "unsold" } : p
-      ),
-      auction: {
-        ...s.auction,
-        currentIndex: randIdx,
-        currentPlayerId: rand.id,
-        currentBid: rand.basePrice || settings.defaultBasePrice,
-        currentBidderId: null,
-        bidHistory: [],
-      },
-    }));
+    if (revealTimer) clearTimeout(revealTimer);
+    set((s) => ({ auction: { ...s.auction, isRandomizing: true } }));
     broadcastState(get());
+
+    const revealDelay = (rand.category === "Icon" && rand.videoLink) ? 0 : 2500;
+
+    pendingReveal = () => {
+      set((s) => ({
+        players: s.players.map((p) =>
+          p.id === rand.id ? { ...p, status: "active" } : p.status === "active" ? { ...p, status: "unsold" } : p
+        ),
+        auction: {
+          ...s.auction,
+          isRandomizing: false,
+          currentIndex: randIdx,
+          currentPlayerId: rand.id,
+          currentBid: rand.basePrice || settings.defaultBasePrice,
+          currentBidderId: null,
+          bidHistory: [],
+        },
+      }));
+      if (!(rand.category === "Icon" && rand.videoLink)) {
+        usePresentationStore.getState().pushSlide({ type: "auction" });
+      }
+      broadcastState(get());
+      api.updateAuctionState(get().auction).catch(console.error);
+      revealTimer = null;
+      pendingReveal = null;
+    };
+
+    if (revealDelay === 0) {
+      pendingReveal();
+    } else {
+      revealTimer = setTimeout(pendingReveal, revealDelay);
+    }
+  },
+
+  skipAnimation: () => {
+    if (revealTimer) clearTimeout(revealTimer);
+    if (pendingReveal) pendingReveal();
   },
 
   placeBid: (teamId, amount) => {
@@ -437,6 +503,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       },
     }));
     broadcastState(get());
+    api.updateAuctionState(get().auction).catch(console.error);
   },
 
   undoBid: () => {
@@ -517,6 +584,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       }).catch(console.error);
     }
     broadcastState(get());
+    api.updateAuctionState(get().auction).catch(console.error);
   },
 
   markUnsold: () => {
@@ -527,7 +595,9 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         p.id === auction.currentPlayerId ? { ...p, status: "unsold" as const } : p
       ),
     }));
+    
     api.updatePlayer(auction.currentPlayerId, { status: "unsold" }).catch(console.error);
+    api.updateAuctionState(get().auction).catch(console.error);
     broadcastState(get());
   },
 
@@ -568,7 +638,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
 
     api.updatePlayer(lastSale.playerId, { status: "active", soldPrice: null, soldTo: null }).catch(console.error);
     api.deleteSaleRecord(lastSale.id || lastSale.playerId).catch(console.error);
-    
+
     const updatedTeam = get().teams.find((t) => t.id === lastSale.teamId);
     if (updatedTeam) {
       api.updateTeam(updatedTeam.id, {
@@ -734,7 +804,9 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
       currentIndex: -1,
       showRules: false,
       currentRound: 0,
+      isRandomizing: false,
       roundHistory: [],
+      auctionCount: 0,
     };
 
     // 2. Perform Local Reset

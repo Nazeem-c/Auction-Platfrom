@@ -2,7 +2,7 @@ import { useAuctionStore } from "@/store/auctionStore";
 import { usePresentationStore } from "@/store/presentationStore";
 import { motion, AnimatePresence } from "framer-motion";
 import { SafeImage } from "@/components/SafeImage";
-import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Undo2, MonitorPlay, RotateCcw, ArrowLeft } from "lucide-react";
+import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Undo2, MonitorPlay, Trash2, Loader2, FastForward, ArrowLeft, RotateCcw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useState, useCallback, useEffect } from "react";
@@ -37,7 +37,8 @@ export default function AuctionPage() {
     resetAuction, 
     toggleRules,
     completeRound,
-    setRound
+    setRound,
+    skipAnimation
   } = useAuctionStore();
   const { currentSlide, pushSlide } = usePresentationStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -142,8 +143,12 @@ export default function AuctionPage() {
           </Button>
           <div className="h-4 w-px bg-border mx-2" />
           <Button variant="outline" size="sm" onClick={prevPlayer}><SkipBack size={16} /></Button>
-          <Button variant="outline" size="sm" onClick={nextPlayer}><SkipForward size={16} /></Button>
-          <Button variant="outline" size="sm" onClick={randomPlayer}><Shuffle size={16} /></Button>
+          <Button variant="outline" size="sm" onClick={nextPlayer} disabled={auction.isRandomizing}>
+            {auction.isRandomizing ? <Loader2 className="animate-spin" size={16} /> : <SkipForward size={16} />}
+          </Button>
+          <Button variant="outline" size="sm" onClick={randomPlayer} disabled={auction.isRandomizing}>
+            {auction.isRandomizing ? <Loader2 className="animate-spin" size={16} /> : <Shuffle size={16} />}
+          </Button>
         </div>
         <div className="flex items-center gap-4">
           <div className="flex bg-white/5 border border-white/10 rounded-lg p-1">
@@ -163,7 +168,7 @@ export default function AuctionPage() {
           </div>
           <div className="h-4 w-px bg-border" />
           <div className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
-            {auction.currentIndex + 1} / {auction.shuffledOrder.length}
+            {auction.auctionCount || 0} / {auction.shuffledOrder.length}
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -178,9 +183,22 @@ export default function AuctionPage() {
                 <RotateCcw size={16} className="animate-spin-slow" /> Complete Round {auction.currentRound || 1}
               </Button>
             ) : (
-              <Button size="sm" className="gap-2 bg-green-600 hover:bg-green-700 glow-gold" onClick={nextPlayer}>
-                <SkipForward size={16} /> Next Player
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button 
+                  size="sm" 
+                  className="gap-2 bg-green-600 hover:bg-green-700 glow-gold" 
+                  onClick={nextPlayer}
+                  disabled={auction.isRandomizing}
+                >
+                  {auction.isRandomizing ? <Loader2 className="animate-spin" size={16} /> : <SkipForward size={16} />}
+                  {auction.isRandomizing ? "Randomizing..." : "Next Player"}
+                </Button>
+                {auction.isRandomizing && (
+                  <Button size="sm" variant="ghost" className="text-primary hover:text-primary/80 gap-1 px-2 animate-pulse" onClick={skipAnimation}>
+                    <FastForward size={14} /> Skip
+                  </Button>
+                )}
+              </div>
             )
           ) : (
             <>
@@ -254,9 +272,9 @@ export default function AuctionPage() {
                       </div>
                       <div className="absolute -bottom-2 -right-2 z-20">
                          <span className="flex items-center justify-center min-w-[3.5rem] h-12 px-3 bg-primary border-2 border-background rounded-xl text-lg font-black text-background shadow-xl uppercase">
-                           {currentPlayer.role === 'Goalkeeper' ? 'GK' : 
-                            currentPlayer.role === 'Defender' ? 'DEF' :
-                            currentPlayer.role === 'Midfielder' ? 'MID' : 'FWD'}
+                           {currentPlayer.role.toLowerCase().includes('goal') ? 'GK' : 
+                            currentPlayer.role.toLowerCase().includes('def') ? 'DEF' :
+                            currentPlayer.role.toLowerCase().includes('mid') ? 'MID' : 'FWD'}
                          </span>
                       </div>
                     </div>
@@ -280,8 +298,6 @@ export default function AuctionPage() {
                       </div>
                       <div className="flex items-center justify-center gap-4 text-muted-foreground/40 font-black uppercase tracking-[0.2em] text-[10px]">
                         <span>{currentPlayer.previousTeam || 'Uncapped'}</span>
-                        <div className="w-1 h-1 rounded-full bg-white/10" />
-                        <span>{currentPlayer.age} Years</span>
                       </div>
                     </div>
                   </div>
@@ -375,7 +391,7 @@ export default function AuctionPage() {
                         <div className="flex items-center justify-center gap-2 mt-1">
                           <span className="text-[10px] font-black bg-primary/20 text-primary px-1.5 py-0.5 rounded border border-primary/30">{currentPlayer?.playerId}</span>
                           <p className="text-[10px] font-black text-white/50 uppercase tracking-widest">
-                            {currentPlayer?.role} · {currentPlayer?.age}Y
+                            {currentPlayer?.role}
                           </p>
                         </div>
                         <p className="text-[9px] text-muted-foreground/60 font-medium uppercase tracking-widest mt-1">

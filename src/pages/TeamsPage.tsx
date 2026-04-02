@@ -350,7 +350,7 @@ export default function TeamsPage() {
                             </SelectItem>
                         ))
                     ) : (
-                        <div className="p-4 text-center text-xs text-muted-foreground italic">No players match your search</div>
+                        <div className="p-4 text-center text-xs text-muted-foreground font-medium">No players match your search</div>
                     )}
                   </SelectContent>
                 </Select>

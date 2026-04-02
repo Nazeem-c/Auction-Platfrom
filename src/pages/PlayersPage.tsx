@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { exportPointsTable, exportToPdf } from "@/lib/pdfExport";
+import { exportPointsTable, exportToPdf, exportPlayerCardPdf } from "@/lib/pdfExport";
 import PlayerSlide from "@/components/PlayerSlide";
 import PlayerPreviewSlide from "@/components/presentation/PlayerPreviewSlide";
 import { toast } from "sonner";
@@ -624,9 +624,8 @@ function PlayerGallery({ players, onClose }: { players: any[]; onClose: () => vo
   const handleExportPdf = async () => {
     setIsExporting(true);
     try {
-      const ids = players.map(p => `pdf-player-${p.id}`);
-      const fileName = `MSL-PLAYER-PROFILES-${new Date().toISOString().slice(0, 10)}.pdf`;
-      await exportToPdf(ids, fileName, { orientation: "landscape" });
+      // Use programmatic export with proper object-fit: cover clipping
+      await exportPlayerCardPdf(players[0], players);
       toast.success("All profiles exported successfully!");
     } catch (err) {
       console.error("PDF export failed", err);
@@ -640,9 +639,8 @@ function PlayerGallery({ players, onClose }: { players: any[]; onClose: () => vo
     setIsExporting(true);
     try {
       const currentPlayer = players[currentIndex];
-      const id = `pdf-player-${currentPlayer.id}`;
-      const fileName = `MSL-PLAYER-${currentPlayer.name.replace(/\s+/g, '_').toUpperCase()}.pdf`;
-      await exportToPdf([id], fileName, { orientation: "landscape" });
+      // Use programmatic export with proper object-fit: cover clipping
+      await exportPlayerCardPdf(currentPlayer);
       toast.success("Player profile exported!");
     } catch (err) {
       console.error("PDF export failed", err);
@@ -752,8 +750,8 @@ function PlayerGallery({ players, onClose }: { players: any[]; onClose: () => vo
       </div>
 
 
-      {/* Hidden container for PDF generation */}
-      <div className="fixed -left-[5000px] top-0">
+      {/* Hidden container for PDF generation - Use absolute + far offset for better html2canvas stability */}
+      <div className="absolute top-0 left-[-10000px] pointer-events-none opacity-0" aria-hidden="true" style={{ width: '1920px' }}>
         {players.map(p => (
            <div key={p.id} id={`pdf-player-${p.id}`} className="w-[1920px] h-[1080px] bg-[#050505] overflow-hidden">
               <PlayerPreviewSlide player={p} isStatic={true} />
@@ -976,7 +974,7 @@ export default function PlayersPage() {
                       {p.status ? p.status.toUpperCase() : "UNSOLD"}
                     </span>
                     {p.isIcon && (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded shadow-lg bg-gradient-to-r from-yellow-600 to-yellow-400 text-black border border-yellow-300/50 uppercase tracking-tighter italic">
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded shadow-lg bg-gradient-to-r from-yellow-600 to-yellow-400 text-black border border-yellow-300/50 uppercase tracking-tighter">
                         ICON
                       </span>
                     )}
@@ -1022,7 +1020,7 @@ export default function PlayersPage() {
                         {selectedPlayer.status}
                       </span>
                      {selectedPlayer.isIcon && (
-                        <span className="text-[10px] font-black px-2 py-1 rounded shadow-lg bg-gradient-to-r from-yellow-600 to-yellow-400 text-black border border-yellow-300/50 uppercase tracking-tighter italic">
+                        <span className="text-[10px] font-black px-2 py-1 rounded shadow-lg bg-gradient-to-r from-yellow-600 to-yellow-400 text-black border border-yellow-300/50 uppercase tracking-tighter">
                           ICON PLAYER
                         </span>
                      )}

@@ -31,7 +31,7 @@ export function SafeImage({ src, className, ...props }: SafeImageProps) {
   }, [src]);
 
   if (!resolvedSrc && src?.startsWith("local-img://")) {
-    return <div className={cn("animate-pulse bg-muted font-bold flex items-center justify-center", className)}>Loading...</div>;
+    return <div className={cn("bg-muted font-bold flex items-center justify-center", className)}>Loading...</div>;
   }
 
   // Use placeholder if we have an error or if resolvedSrc is empty

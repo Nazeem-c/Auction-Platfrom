@@ -60,7 +60,7 @@ export default function TeamPresentationSlide({ team }: Props) {
         />
 
         {/* Texture overlay */}
-        <div className="absolute inset-0 opacity-[0.03] mix-blend-overlay bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
+        <div className="absolute inset-0 opacity-[0.03] mix-blend-overlay bg-[url('/carbon-fibre.png')]" />
       </div>
 
       {/* ── Top Navigation/Branding ── */}
@@ -172,7 +172,7 @@ export default function TeamPresentationSlide({ team }: Props) {
                  <div className="absolute inset-0 bg-primary/20 blur-[80px] rounded-full opacity-30 group-hover:opacity-50 transition-opacity duration-1000 z-10" />
                  
                  <SafeImage 
-                   src={team.iconPlayerPhoto || "https://pngimg.com/uploads/football/football_PNG52759.png"} 
+                   src={team.iconPlayerPhoto || "/player-placeholder.svg"} 
                    alt={team.iconPlayerName} 
                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 z-0"
                  />

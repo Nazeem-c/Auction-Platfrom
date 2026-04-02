@@ -1,12 +1,11 @@
 import { motion } from "framer-motion";
-import { Download, X, Plus } from "lucide-react";
+import { Loader2, Download, X, Plus, Camera, Eye, EyeOff } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { SafeImage } from "@/components/SafeImage";
 import { toast } from "sonner";
 import { Team, Player } from "@/types/auction";
-import { exportToPdf, exportSquadPoster } from "@/lib/pdfExport";
-import { Loader2 } from "lucide-react";
+import html2canvas from "html2canvas";
 
 interface Props {
   team: Team;
@@ -17,6 +16,7 @@ interface Props {
 
 export function SquadPreview({ team, players, onClose, autoExport = false }: Props) {
   const [isExporting, setIsExporting] = useState(false);
+  const [showDetails, setShowDetails] = useState(true);
 
   useEffect(() => {
     if (autoExport) {
@@ -27,19 +27,34 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      // Use the stable programmatic export to ensure zero clipping and perfect alignment
-      // This is the "Alternative" that bypasses html2canvas layout issues
-      await exportSquadPoster(team, players);
-      toast.success("Squad poster exported (Stable Version)!");
+      const element = document.getElementById("squad-poster-export");
+      if (!element) throw new Error("Export target not found");
+      
+      const canvas = await html2canvas(element, {
+        scale: 2, // Retain high resolution
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+      });
+      
+      const dataUrl = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = `MSL_Squad_${team.name.replace(/\s+/g, '_').toUpperCase()}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      toast.success("Squad poster exported as Image!");
     } catch (err) {
       console.error("Export failed:", err);
-      toast.error("Export failed");
+      toast.error("Export failed. Please try again.");
     } finally {
       setIsExporting(false);
     }
   };
 
-  const SquadContent = ({ isStatic = false }: { isStatic?: boolean }) => {
+  const SquadContent = ({ isStatic = false, showDetails = true }: { isStatic?: boolean, showDetails?: boolean }) => {
     const iconP = players.find(p => p.name === team.iconPlayerName);
     return (
        <div 
@@ -54,16 +69,16 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
 
          <div className="relative z-10 flex flex-col h-full">
             {/* Design top bar */}
-            <div className="flex items-start justify-between shrink-0 mb-12">
+            <div className={`flex items-start justify-between shrink-0 ${isStatic ? 'mb-16' : 'mb-12'}`}>
                <div className="flex items-center gap-10">
-                  <div className="rounded-full overflow-hidden border flex items-center justify-center shadow-lg w-24 h-24 bg-white border-slate-100">
+                  <div className={`rounded-full overflow-hidden border flex items-center justify-center shadow-lg bg-white border-slate-100 ${isStatic ? 'w-32 h-32' : 'w-24 h-24'}`}>
                      <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain scale-150" />
                   </div>
                   <div>
-                     <h1 className="font-display font-black tracking-tighter leading-none mb-2 uppercase text-6xl text-slate-900">
+                     <h1 className={`font-display font-black tracking-tighter leading-none mb-2 uppercase text-slate-900 ${isStatic ? 'text-7xl' : 'text-6xl'}`}>
                         SQUAD <span className="text-yellow-600">LIST</span>
                      </h1>
-                     <p className="font-black uppercase tracking-[0.4em] text-xl text-slate-400">
+                     <p className={`font-black uppercase tracking-[0.4em] text-slate-400 ${isStatic ? 'text-2xl' : 'text-xl'}`}>
                        {team.name} <span className="mx-2 opacity-30">|</span> MSL 2026
                      </p>
                   </div>
@@ -75,42 +90,41 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
                </div>
             </div>
 
-            {/* Player Grid - Left aligned as requested */}
-            <div className={`${isStatic ? '' : 'flex-1 overflow-y-auto pr-2 custom-scrollbar'}`}>
-              <div className="flex flex-wrap gap-x-8 gap-y-10 justify-start px-4">
-                {/* Icon Player */}
+            {/* Player Grid - Using Rigid Grid for Export to prevent "collapsed" look */}
+            <div className={`${isStatic ? 'flex-1 overflow-hidden' : 'flex-1 overflow-y-auto pr-2 custom-scrollbar'}`}>
+              <div className={isStatic ? "grid grid-cols-6 gap-x-6 gap-y-12 justify-start px-4" : "flex flex-wrap gap-x-8 gap-y-10 justify-start px-4"}>
+                {/* Icon Players */}
                 {players.filter(p => p.isIcon).map(p => (
-                  <div key={p.id} className="flex flex-col items-center w-28 h-auto">
-                     <div className="relative w-full aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl bg-slate-50 border-4 border-yellow-500 group">
+                  <div key={p.id} className={`flex flex-col items-center ${isStatic ? 'w-full' : 'w-28'}`}>
+                     <div className={`relative aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl bg-slate-50 border-4 border-yellow-500 group ${isStatic ? 'w-full' : 'w-full'}`}>
                         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent z-10" />
                         <SafeImage src={p.image} alt={p.name} className="w-full h-full object-cover object-top" />
                         <div className="absolute bottom-4 left-0 right-0 z-20 text-center">
-                           <span className="font-black px-4 py-1.5 bg-yellow-500 text-black rounded-lg text-[10px] uppercase tracking-widest leading-none shadow-lg border border-white/30 italic">ICON PLAYER</span>
+                           <span className={`font-black uppercase tracking-widest leading-none shadow-lg border border-white/30 bg-yellow-500 text-black rounded-lg ${isStatic ? 'px-4 py-1 text-[9px]' : 'px-3 py-1 text-[8px]'}`}>ICON PLAYER</span>
                         </div>
-                        {/* Golden Sweep Effect */}
                         <div className="absolute inset-0 z-30 pointer-events-none overflow-hidden">
                            <div className="absolute inset-0 bg-gradient-to-tr from-yellow-500/10 via-transparent to-transparent opacity-50" />
                         </div>
                      </div>
-                      <div className="mt-5 text-center flex flex-col items-center">
-                         <div className="h-10 flex items-center justify-center">
-                            <p className="font-black uppercase text-[15px] text-slate-900 leading-tight text-center">
+                      <div className={`${isStatic ? 'mt-6' : 'mt-5'} text-center flex flex-col items-center w-full`}>
+                         <div className={`${isStatic ? 'h-14' : 'h-10'} flex items-center justify-center w-full`}>
+                            <p className={`font-black uppercase text-slate-900 leading-tight text-center ${isStatic ? 'text-[17px]' : 'text-[15px]'}`}>
                                {p.name}
                             </p>
                          </div>
-                         {/* Player Details for icon - High visibility for PDF Capture */}
-                         {(p.jerseySize || p.phone) && (
-                           <div className="mt-2 flex flex-col items-center gap-1.5 min-h-[44px]">
+                         {/* Player Details - High visibility with fixed min-height for alignment */}
+                         {showDetails && (p.jerseySize || p.phone) && (
+                           <div className={`flex flex-col items-center gap-1.5 ${isStatic ? 'min-h-[50px] mt-3' : 'min-h-[44px] mt-2'}`}>
                              {p.jerseySize && (
                                <div className="bg-slate-900 text-white px-3 py-1 rounded-md text-[11px] font-black uppercase leading-none shadow-md">
                                  SIZE: {p.jerseySize}
                                </div>
-                             )}
-                             {p.phone && (
+                           )}
+                           {p.phone && (
                                <div className="text-slate-700 text-[10px] font-black uppercase leading-none bg-slate-50 px-1.5 py-0.5 rounded shadow-sm border border-slate-100">
                                  PH: {p.phone}
                                </div>
-                             )}
+                           )}
                            </div>
                          )}
                       </div>
@@ -119,24 +133,25 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
 
                {/* Other Players */}
                {players.filter(p => !p.isIcon).map((p) => (
-                 <div key={p.id} className="flex flex-col items-center w-24">
-                    <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden shadow-md bg-slate-50 border border-slate-100 group transition-all duration-300">
+                 <div key={p.id} className={`flex flex-col items-center ${isStatic ? 'w-full' : 'w-24'}`}>
+                    <div className={`relative aspect-[4/5] rounded-2xl overflow-hidden shadow-md bg-slate-50 border border-slate-100 group transition-all duration-300 ${isStatic ? 'w-full' : 'w-full'}`}>
                        <SafeImage src={p.image} alt={p.name} className="w-full h-full object-cover object-top" />
                        <div className="absolute bottom-2 left-0 right-0 z-20 text-center px-1">
-                          <span className="font-black px-2 py-0.5 rounded text-[7px] uppercase tracking-tighter bg-yellow-500 text-black leading-none block truncate">{p.role}</span>
+                          <span className={`font-black rounded uppercase tracking-tighter bg-yellow-500 text-black leading-none block truncate ${isStatic ? 'px-3 py-1 text-[9px]' : 'px-2 py-0.5 text-[7px]'}`}>{p.role}</span>
                        </div>
                     </div>
-                     <div className="mt-4 text-center flex flex-col items-center">
-                        <div className="flex items-center justify-center mt-1">
-                           <p className="font-black uppercase text-[11px] text-slate-900 leading-tight text-center">
+                     <div className={`${isStatic ? 'mt-5' : 'mt-4'} text-center flex flex-col items-center w-full`}>
+                        <div className={`${isStatic ? 'h-12' : 'h-8'} flex items-center justify-center w-full`}>
+                           <p className={`font-black uppercase text-slate-900 leading-tight text-center ${isStatic ? 'text-[13px]' : 'text-[11px]'}`}>
                               {p.name}
                            </p>
                         </div>
-                        <p className="font-black uppercase tracking-widest mt-1 text-[10px] text-yellow-600">₹{p.soldPrice}L</p>
-                        {/* Jersey and Phone - High visibility for PDF Capture */}
-                        {(p.jerseySize || p.phone) && (
-                          <div className="mt-2 flex flex-col items-center gap-1 min-h-[36px]">
-                             {p.jerseySize && (
+                        {showDetails && (
+                          <p className={`font-black uppercase tracking-widest mt-1 text-yellow-600 ${isStatic ? 'text-[11px]' : 'text-[10px]'}`}>₹{p.soldPrice}L</p>
+                        )}
+                        {showDetails && (p.jerseySize || p.phone) && (
+                          <div className={`flex flex-col items-center gap-1 ${isStatic ? 'min-h-[40px] mt-2.5' : 'min-h-[36px] mt-2'}`}>
+                               {p.jerseySize && (
                                <div className="bg-slate-900 text-white px-2 py-0.5 rounded text-[10px] font-black uppercase leading-none shadow-sm">
                                  SIZE: {p.jerseySize}
                                </div>
@@ -166,18 +181,6 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
                   </div>
                </div>
 
-                {/* WhatsApp Inquiry Button - Only in footer for Export or when specified */}
-                <div className="flex-1 flex justify-center pb-6 px-4">
-                   <a 
-                     href="https://wa.me/918086575836?text=Hi%20Nazeem,%20I%20have%20an%20enquiry%20regarding%20MSL%202026" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="bg-[#25D366] text-white px-8 py-3.5 rounded-2xl flex items-center gap-2 shadow-xl hover:brightness-110 transition-all no-underline"
-                  >
-                    <span className="font-black uppercase text-[13px] tracking-widest">CONNECT WITH ADMIN ON WHATSAPP</span>
-                  </a>
-               </div>
-               
                <div className="text-right opacity-30">
                   <p className="font-black uppercase tracking-widest mb-1 text-[10px] text-slate-400 leading-none">Authenticated Registry</p>
                   <p className="font-mono font-bold text-[9px] text-slate-300">{new Date().toLocaleDateString('en-GB')}</p>
@@ -197,7 +200,7 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
     return (
       <div className="fixed -left-[5000px] top-0">
         <div id="squad-poster-export" className="w-[1122px] h-[793px] bg-white flex flex-col">
-          <SquadContent isStatic={true} />
+          <SquadContent isStatic={true} showDetails={true} />
         </div>
       </div>
     );
@@ -214,14 +217,23 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
          </div>
          <div className="flex items-center gap-2">
             <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowDetails(!showDetails)}
+              className="h-10 px-4 gap-2 bg-white/10 hover:bg-white/20 text-white border-white/20 rounded-full shadow-sm font-bold transition-all backdrop-blur-md"
+            >
+              {showDetails ? <EyeOff size={16} /> : <Eye size={16} />}
+              {showDetails ? "HIDE INFO" : "SHOW INFO"}
+            </Button>
+            <Button
               variant="default"
               size="sm"
               onClick={handleExport}
               disabled={isExporting}
-              className="h-10 px-6 gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white border-none rounded-full shadow-xl font-bold transition-all hover:scale-105"
+              className="h-10 px-6 gap-2 bg-slate-900 hover:bg-slate-800 text-white border-none rounded-full shadow-xl font-bold transition-all hover:scale-105"
             >
-              {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={18} />}
-              {isExporting ? "GENERATING..." : "EXPORT PDF"}
+              {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Camera size={18} />}
+              {isExporting ? "GENERATING..." : "EXPORT IMAGE"}
             </Button>
             <Button 
               variant="outline" 
@@ -241,13 +253,13 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
       >
         {/* Visible Content Area */}
         <div className="h-full flex flex-col overflow-y-auto">
-           <SquadContent />
+           <SquadContent showDetails={showDetails} />
         </div>
 
         {/* Hidden Container for Export */}
         <div className="fixed -left-[5000px] top-0">
           <div id="squad-poster-export" className="w-[1122px] h-[793px] bg-white flex flex-col">
-             <SquadContent isStatic={true} />
+             <SquadContent isStatic={true} showDetails={showDetails} />
           </div>
         </div>
       </motion.div>
