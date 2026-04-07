@@ -1,6 +1,7 @@
 import { Player, Team } from "@/types/auction";
 import { motion, AnimatePresence, useSpring, useTransform } from "framer-motion";
 import { SafeImage } from "./SafeImage";
+import { useAuctionStore } from "@/store/auctionStore";
 import { useEffect, useState } from "react";
 
 interface Props {
@@ -195,7 +196,7 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
         }
       `}</style>
 
-      <span className="text-4xl font-black text-white uppercase">MAHI SUPER LEAGUE - 2026</span>
+      <span className="text-4xl font-black text-white uppercase">{(useAuctionStore.getState().settings?.tournamentName || "Mahi Super League - 2026").toUpperCase()}</span>
       {/* ── Ambient background textures ── */}
       <div className="absolute inset-0 pointer-events-none">
         <div className={`absolute top-[20%] right-[30%] w-[40vw] h-[40vw] ${colors.bgGlow2} rounded-full blur-[100px] opacity-50`} />
@@ -492,11 +493,11 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
       )}
       
       <div className="absolute bottom-6 left-8 flex items-center gap-4 text-white/10 font-black uppercase tracking-[0.5em] text-[10px] z-20">
-        <span>MSL 2026</span>
+        <span>{(useAuctionStore.getState().settings?.tournamentName || "MSL 2026").toUpperCase()}</span>
         <div className="w-1 h-1 rounded-full bg-white/10" />
         <span>Live Presentation</span>
         <div className="w-1 h-1 rounded-full bg-white/10" />
-        <span className="opacity-50">© <span className="text-yellow-500/80">ENZEE CREATIONS</span></span>
+        <span className="opacity-50">© <span className="text-yellow-500/80">{useAuctionStore.getState().settings?.organizingCommittee || "ENZEE CREATIONS"}</span></span>
       </div>
     </motion.div>
   );

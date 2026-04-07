@@ -3,6 +3,7 @@ import { Loader2, Download, X, Plus, Camera, Eye, EyeOff } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { SafeImage } from "@/components/SafeImage";
+import { useAuctionStore } from "@/store/auctionStore";
 import { toast } from "sonner";
 import { Team, Player } from "@/types/auction";
 import html2canvas from "html2canvas";
@@ -79,7 +80,7 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
                         SQUAD <span className="text-yellow-600">LIST</span>
                      </h1>
                      <p className={`font-black uppercase tracking-[0.4em] text-slate-400 ${isStatic ? 'text-2xl' : 'text-xl'}`}>
-                       {team.name} <span className="mx-2 opacity-30">|</span> MSL 2026
+                       {team.name} <span className="mx-2 opacity-30">|</span> {(useAuctionStore.getState().settings?.tournamentName || "MSL 2026").toUpperCase()}
                      </p>
                   </div>
                </div>
@@ -173,10 +174,10 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
             <div className="mt-auto pt-10 flex justify-between items-end border-t border-slate-100">
                <div className="flex items-center gap-4 opacity-50">
                   <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-200 p-2">
-                     <img src="/Logo-light.svg" className="w-full h-full object-contain" alt="MSL" />
+                     <img src={useAuctionStore.getState().settings?.tournamentLogo || "/Logo-light.svg"} className="w-full h-full object-contain" alt="MSL" />
                   </div>
                   <div>
-                     <p className="font-black uppercase tracking-[0.4em] text-[10px] text-slate-400">MAHI SUPER LEAGUE OFFICIAL</p>
+                     <p className="font-black uppercase tracking-[0.4em] text-[10px] text-slate-400">{(useAuctionStore.getState().settings?.tournamentName || "Mahi Super League").toUpperCase()} OFFICIAL</p>
                      <p className="font-bold text-[8px] text-slate-300 uppercase tracking-widest mt-0.5">Official Squad Certification 2026</p>
                   </div>
                </div>
@@ -189,7 +190,7 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
             
             {/* Background Big Watermark */}
             <div className="absolute bottom-6 right-6 opacity-[0.03] pointer-events-none select-none">
-               <span className="text-9xl font-black text-slate-900 uppercase tracking-tighter leading-none">MSL</span>
+               <span className="text-9xl font-black text-slate-900 uppercase tracking-tighter leading-none">{useAuctionStore.getState().settings?.tournamentAbbreviation || "MSL"}</span>
             </div>
          </div>
       </div>

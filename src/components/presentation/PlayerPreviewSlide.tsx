@@ -1,4 +1,5 @@
 import { Player } from "@/types/auction";
+import { useAuctionStore } from "@/store/auctionStore";
 import { motion } from "framer-motion";
 import { SafeImage } from "../SafeImage";
 import { Phone, MapPin, Calendar } from "lucide-react";
@@ -86,22 +87,22 @@ export default function PlayerPreviewSlide({ player, isStatic = false }: Props) 
 
           <div className="pt-8 border-t border-white/5">
             <span className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em]">Official Player Profile</span>
-            <p className="text-white/60 text-sm font-medium mt-1">"Representing with pride in MSL 2026"</p>
+            <p className="text-white/60 text-sm font-medium mt-1">"Representing with pride in {(useAuctionStore.getState().settings?.tournamentName || "MSL 2026").toUpperCase()}"</p>
           </div>
 
           {/* Branding Watermark */}
           <div className="absolute bottom-10 right-10 opacity-10 pointer-events-none">
-            <span className="text-9xl font-black text-white uppercase tracking-tighter leading-none select-none">MSL</span>
+            <span className="text-9xl font-black text-white uppercase tracking-tighter leading-none select-none">{useAuctionStore.getState().settings?.tournamentAbbreviation || "MSL"}</span>
           </div>
         </div>
 
         {/* Bottom branding */}
         <div className="absolute bottom-8 left-16 opacity-30 flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center border border-white/10 p-2">
-            <img src="/Logo-light.svg" className="w-full h-full object-contain" alt="MSL" />
+            <img src={useAuctionStore.getState().settings?.tournamentLogo || "/Logo-light.svg"} className="w-full h-full object-contain" alt="MSL" />
           </div>
           <div className="flex flex-col">
-            <span className="text-xl font-black text-white uppercase tracking-tighter leading-none">MAHI SUPER LEAGUE</span>
+            <span className="text-xl font-black text-white uppercase tracking-tighter leading-none">{(useAuctionStore.getState().settings?.tournamentName || "Mahi Super League").toUpperCase()}</span>
             <span className="text-[9px] font-black text-white/40 uppercase tracking-[0.3em] mt-1">Official Player Certification 2026</span>
           </div>
         </div>
@@ -184,7 +185,7 @@ export default function PlayerPreviewSlide({ player, isStatic = false }: Props) 
           <motion.div initial={{ opacity: initialOpacity, y: initialY }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }} className="pt-10 border-t border-white/5">
             <div className="flex flex-col gap-2">
               <span className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] font-sans">Official Player Profile</span>
-              <p className="text-white/60 text-sm font-medium">"Representing with pride in MSL 2026"</p>
+              <p className="text-white/60 text-sm font-medium">"Representing with pride in {(useAuctionStore.getState().settings?.tournamentName || "MSL 2026").toUpperCase()}"</p>
             </div>
           </motion.div>
         </div>
@@ -193,15 +194,15 @@ export default function PlayerPreviewSlide({ player, isStatic = false }: Props) 
       {/* Branding Watermark */}
       <div className="absolute bottom-16 left-16 opacity-30 flex items-center gap-6">
         <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10 p-3">
-          <img src="/Logo-light.svg" className="w-full h-full object-contain" alt="MSL" />
+          <img src={useAuctionStore.getState().settings?.tournamentLogo || "/Logo-light.svg"} className="w-full h-full object-contain" alt="MSL" />
         </div>
         <div className="flex flex-col">
-          <span className="text-3xl font-black text-white uppercase tracking-tighter leading-none">MAHI SUPER LEAGUE</span>
+          <span className="text-3xl font-black text-white uppercase tracking-tighter leading-none">{(useAuctionStore.getState().settings?.tournamentName || "Mahi Super League").toUpperCase()}</span>
           <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.3em] mt-2">Official Player Certification 2026</span>
         </div>
       </div>
       <div className="absolute bottom-16 right-16 opacity-10">
-        <span className="text-9xl font-black text-white uppercase tracking-tighter leading-none select-none">MSL</span>
+        <span className="text-9xl font-black text-white uppercase tracking-tighter leading-none select-none">{useAuctionStore.getState().settings?.tournamentAbbreviation || "MSL"}</span>
       </div>
     </motion.div>
   );

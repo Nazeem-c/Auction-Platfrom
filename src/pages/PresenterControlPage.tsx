@@ -59,7 +59,7 @@ export default function PresenterControlPage() {
               PRESENTER <span className="text-primary">CONTROL</span>
             </h1>
             <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest mt-1 opacity-60">
-              Mahi Super League 2026 · Official Console
+              {(useAuctionStore.getState().settings?.tournamentName || "Mahi Super League 2026").toUpperCase()} · Official Console
             </p>
           </div>
         </div>

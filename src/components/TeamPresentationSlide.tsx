@@ -1,6 +1,7 @@
 import { Team } from "@/types/auction";
 import { motion, AnimatePresence } from "framer-motion";
 import { SafeImage } from "./SafeImage";
+import { useAuctionStore } from "@/store/auctionStore";
 import { Trophy, Star, Users, Shield, Crown } from "lucide-react";
 
 interface Props {
@@ -74,11 +75,15 @@ export default function TeamPresentationSlide({ team }: Props) {
           className="flex items-center gap-4"
         >
           <div className="p-2">
-            <img src="/Logo-dark.svg" alt="MSL Logo" className="h-8 w-auto brightness-125" />
+            <img src={useAuctionStore.getState().settings?.tournamentLogo || "/Logo-dark.svg"} alt="MSL Logo" className="h-8 w-auto brightness-125" />
           </div>
           <div className="flex flex-col">
-            <span className="text-[10px] font-bold tracking-[0.3em] uppercase text-white/40"><span className="text-white">Town team palakkal</span> Presents</span>
-            <span className="text-xs font-black tracking-[0.1em] uppercase text-primary">Mahi Super League 2026</span>
+            {useAuctionStore.getState().settings?.organizingCommittee && (
+              <span className="text-[10px] font-bold tracking-[0.3em] uppercase text-white/40">
+                <span className="text-white">{useAuctionStore.getState().settings.organizingCommittee}</span> Presents
+              </span>
+            )}
+            <span className="text-xs font-black tracking-[0.1em] uppercase text-primary">{(useAuctionStore.getState().settings?.tournamentName || "Mahi Super League 2026").toUpperCase()}</span>
           </div>
         </motion.div>
 

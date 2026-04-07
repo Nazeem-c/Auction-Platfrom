@@ -161,6 +161,12 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   saleHistory: [],
   settings: {
     id: "global",
+    tournamentName: "Mahi Super League",
+    tournamentAbbreviation: "MSL",
+    season: "Season 2026",
+    tournamentLogo: "/Logo-light.svg",
+    organizingCommittee: "ENZEE CREATIONS",
+    randomizeAuctionQueue: false,
     defaultBasePrice: 100,
     bidIncrement: 100,
     maxPlayersPerTeam: 10,
@@ -285,7 +291,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     const { players } = get();
     // Icon players are pre-allocated to teams — exclude from auction
     const unsold = players.filter((p) => p.status === "unsold" && !p.isIcon).map((p) => p.id);
-    const shuffled = shuffle(unsold);
+    const shuffled = get().settings.randomizeAuctionQueue ? shuffle(unsold) : unsold;
     if (shuffled.length === 0) return;
     const firstId = shuffled[0];
     const player = players.find((p) => p.id === firstId);
@@ -329,7 +335,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         videoUrl: player.videoLink,
         title: player.name,
       });
-    } else {
+    } else if (get().settings.randomizeAuctionQueue) {
       usePresentationStore.getState().pushSlide({ type: "randomizing" });
     }
 
@@ -339,8 +345,8 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     set((s) => ({ auction: { ...s.auction, isRandomizing: true } }));
     broadcastState(get());
 
-    // Delay the actual player reveal on presentation for 2.5s unless it's a video
-    const revealDelay = (player?.category === "Icon" && player.videoLink) ? 0 : 2500;
+    // Delay the actual player reveal on presentation for 2.5s unless it's a video or sequentially mapped
+    const revealDelay = (player?.category === "Icon" && player.videoLink) || !get().settings.randomizeAuctionQueue ? 0 : 2500;
 
     pendingReveal = () => {
       set((s) => ({
@@ -420,7 +426,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         videoUrl: rand.videoLink,
         title: rand.name,
       });
-    } else {
+    } else if (settings.randomizeAuctionQueue) {
       usePresentationStore.getState().pushSlide({ type: "randomizing" });
     }
 
@@ -428,7 +434,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
     set((s) => ({ auction: { ...s.auction, isRandomizing: true } }));
     broadcastState(get());
 
-    const revealDelay = (rand.category === "Icon" && rand.videoLink) ? 0 : 2500;
+    const revealDelay = (rand.category === "Icon" && rand.videoLink) || !settings.randomizeAuctionQueue ? 0 : 2500;
 
     pendingReveal = () => {
       set((s) => ({
@@ -864,7 +870,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
 
     const nextRound = auction.currentRound + 1;
     const unsoldIds = remainingUnsold.map(p => p.id);
-    const newShuffled = shuffle(unsoldIds);
+    const newShuffled = get().settings.randomizeAuctionQueue ? shuffle(unsoldIds) : unsoldIds;
     const firstId = newShuffled[0];
     const firstPlayer = players.find(p => p.id === firstId);
 

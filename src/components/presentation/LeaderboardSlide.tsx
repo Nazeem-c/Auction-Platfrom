@@ -23,7 +23,7 @@ export default function LeaderboardSlide() {
         animate={{ opacity: 1, y: 0 }}
         className="text-center mb-10 relative"
       >
-        <span className="text-primary text-[10px] font-display font-bold tracking-[0.5em] uppercase mb-2 block opacity-60">MSL 2026 LIVE</span>
+        <span className="text-primary text-[10px] font-display font-bold tracking-[0.5em] uppercase mb-2 block opacity-60">{(useAuctionStore.getState().settings.tournamentName || "MSL 2026").toUpperCase()} LIVE</span>
         <h1 className="text-4xl md:text-6xl font-display font-black tracking-tight text-white/90 uppercase">
           BLANCE<span className="text-primary">SHEET</span>
         </h1>
@@ -68,7 +68,7 @@ export default function LeaderboardSlide() {
                         <span className="text-xl md:text-2xl font-display font-black text-white uppercase tracking-tighter transition-colors group-hover:text-primary leading-tight">
                           {team.name}
                         </span>
-                        <span className="text-[9px] text-white/30 font-bold tracking-[0.2em] uppercase">MSL Challenger</span>
+                        <span className="text-[9px] text-white/30 font-bold tracking-[0.2em] uppercase">{useAuctionStore.getState().settings?.tournamentAbbreviation || "MSL"} Challenger</span>
                       </div>
                     </div>
                   </td>
@@ -106,7 +106,7 @@ export default function LeaderboardSlide() {
           Live Standings
         </div>
         <div className="w-px h-4 bg-white/10" />
-        <div>Mahi Super League 2026 Auction</div>
+        <div>{useAuctionStore.getState().settings?.tournamentName || "Mahi Super League"} Auction</div>
         <div className="w-px h-4 bg-white/10" />
         <div>Total Players: {players.filter(p => p.status === 'sold').length} / {players.length}</div>
       </motion.div>

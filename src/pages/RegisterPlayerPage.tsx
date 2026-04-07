@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { CheckCircle, Upload } from "lucide-react";
+import { useAuctionStore } from "@/store/auctionStore";
 
 const POSITIONS = ["Forward", "Defender", "Keeper"];
 
@@ -94,7 +95,7 @@ const RegisterPlayerPage = () => {
           <h1 className="text-3xl font-display font-black text-white tracking-tighter uppercase mb-1">
             PLAYER <span className="text-primary">REGISTRATION</span>
           </h1>
-          <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">Mahi Super League 2026</p>
+          <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">{(useAuctionStore.getState().settings?.tournamentName || "Mahi Super League 2026").toUpperCase()}</p>
         </div>
 
         <div className="glass rounded-xl p-6">

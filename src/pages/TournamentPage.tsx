@@ -140,9 +140,9 @@ export default function TournamentPage() {
   };
 
   const handleResetPools = async () => {
+    await useTournamentStore.getState().resetTournament();
     setPoolState(null);
     setRevealIndex(-1);
-    await updatePools([], []);
     clearSlide();
     setShowResetConfirm(false);
   };

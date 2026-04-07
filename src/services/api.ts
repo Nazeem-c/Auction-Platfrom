@@ -149,6 +149,9 @@ export const api = {
     });
     return res.json();
   },
+  deleteFixture: async (id: string): Promise<void> => {
+    await fetch(`${API_URL}/fixtures/${id}`, { method: 'DELETE' });
+  },
   getStandings: async (): Promise<any[]> => {
     const res = await fetch(`${API_URL}/standings`);
     return res.json();
@@ -168,6 +171,9 @@ export const api = {
       body: JSON.stringify(data),
     });
     return res.json();
+  },
+  deleteStanding: async (id: string): Promise<void> => {
+    await fetch(`${API_URL}/standings/${id}`, { method: 'DELETE' });
   }
 };
 

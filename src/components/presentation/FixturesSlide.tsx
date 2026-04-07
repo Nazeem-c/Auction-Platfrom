@@ -95,11 +95,11 @@ export default function FixturesSlide() {
       </div>
 
       <div className="absolute bottom-6 left-8 flex items-center gap-4 text-white/10 font-black uppercase tracking-[0.5em] text-[10px] z-20">
-        <span>MSL 2026</span>
+        <span>{(useAuctionStore.getState().settings?.tournamentName || "MSL 2026").toUpperCase()}</span>
         <div className="w-1 h-1 rounded-full bg-white/10" />
         <span>Live Presentation</span>
         <div className="w-1 h-1 rounded-full bg-white/10" />
-        <span className="opacity-50">© <span className="text-yellow-500/80">ENZEE CREATIONS</span></span>
+        <span className="opacity-50">© <span className="text-yellow-500/80">{useAuctionStore.getState().settings?.organizingCommittee || "ENZEE CREATIONS"}</span></span>
       </div>
 
       <style dangerouslySetInnerHTML={{ __html: `

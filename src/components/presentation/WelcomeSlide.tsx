@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Team } from "@/types/auction";
 import { SafeImage } from "../SafeImage";
+import { useAuctionStore } from "@/store/auctionStore";
 import { useEffect, useState } from "react";
 
 interface Props {
@@ -115,7 +116,7 @@ export default function WelcomeSlide({ teams }: Props) {
           />
           
           <div className="relative w-44 h-44 lg:w-56 lg:h-56 flex items-center justify-center bg-black/40 backdrop-blur-2xl border border-white/10 rounded-[3rem] shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden p-8 animate-float">
-             <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain brightness-110 drop-shadow-[0_0_20px_rgba(234,179,8,0.5)]" />
+             <img src={useAuctionStore.getState().settings?.tournamentLogo || "/Logo-dark.svg"} alt="MSL Logo" className="w-full h-full object-contain brightness-110 drop-shadow-[0_0_20px_rgba(234,179,8,0.5)]" />
              {/* Glossy Reflection Overlay */}
              <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-transparent pointer-events-none" />
              
@@ -131,23 +132,27 @@ export default function WelcomeSlide({ teams }: Props) {
         {/* Title Section */}
         <div className="space-y-6">
           <div className="flex flex-col items-center mb-10">
-            <motion.p
-              initial={{ opacity: 0, y: -20, letterSpacing: "0.5em" }}
-              animate={{ opacity: 1, y: 0, letterSpacing: "0.3em" }}
-              transition={{ duration: 1.5, ease: "easeOut" }}
-              className="text-xl lg:text-xl font-black text-white uppercase mb-2 text-glow"
-              style={{ textShadow: '0 0 20px rgba(255,255,255,0.4)' }}
-            >
-              Town team palakkal
-            </motion.p>
-            <motion.p
-              initial={{ opacity: 0, letterSpacing: "1em" }}
-              animate={{ opacity: 1, letterSpacing: "0.5em" }}
-              transition={{ duration: 2, ease: "easeOut", delay: 0.5 }}
-              className="text-[10px] lg:text-xs font-black text-yellow-500 uppercase tracking-[0.5em]"
-            >
-              presents
-            </motion.p>
+            {useAuctionStore.getState().settings?.organizingCommittee && (
+              <>
+                <motion.p
+                  initial={{ opacity: 0, y: -20, letterSpacing: "0.5em" }}
+                  animate={{ opacity: 1, y: 0, letterSpacing: "0.3em" }}
+                  transition={{ duration: 1.5, ease: "easeOut" }}
+                  className="text-xl lg:text-xl font-black text-white uppercase mb-2 text-glow"
+                  style={{ textShadow: '0 0 20px rgba(255,255,255,0.4)' }}
+                >
+                  {useAuctionStore.getState().settings.organizingCommittee}
+                </motion.p>
+                <motion.p
+                  initial={{ opacity: 0, letterSpacing: "1em" }}
+                  animate={{ opacity: 1, letterSpacing: "0.5em" }}
+                  transition={{ duration: 2, ease: "easeOut", delay: 0.5 }}
+                  className="text-[10px] lg:text-xs font-black text-yellow-500 uppercase tracking-[0.5em]"
+                >
+                  presents
+                </motion.p>
+              </>
+            )}
           </div>
           
           <div className="relative">
@@ -155,10 +160,9 @@ export default function WelcomeSlide({ teams }: Props) {
               initial={{ opacity: 0, y: 50 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1.2, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="text-4xl lg:text-[7rem] font-black text-white leading-none tracking-tighter uppercase flex items-center gap-6"
+              className="text-4xl lg:text-[5rem] font-black text-white leading-none tracking-tighter uppercase text-center"
             >
-              <span className="block text-white/95">MAHI SUPER</span>
-              <span className="block text-yellow-500 animate-pulse-glow">LEAGUE</span>
+              {useAuctionStore.getState().settings?.tournamentName || "MAHI SUPER LEAGUE"}
             </motion.h1>
             
             {/* Shifting Glow behind title */}
@@ -171,7 +175,7 @@ export default function WelcomeSlide({ teams }: Props) {
             transition={{ delay: 1.5, duration: 1 }}
             className="flex items-center justify-center gap-6 text-white/50 text-sm lg:text-lg font-bold tracking-[0.3em] uppercase"
           >
-             <span className="hover:text-white transition-colors cursor-default">Season 2026</span>
+             <span className="hover:text-white transition-colors cursor-default">{useAuctionStore.getState().settings?.season || "Season 2026"}</span>
              <span className="w-2 h-2 bg-yellow-500 rounded-full shadow-[0_0_10px_rgba(234,179,8,0.8)]" />
              <span className="hover:text-white transition-colors cursor-default">Player Auction</span>
           </motion.div>
@@ -231,9 +235,9 @@ export default function WelcomeSlide({ teams }: Props) {
       </div>
 
       <div className="absolute bottom-6 left-10 flex items-center gap-6 text-white/20 font-black uppercase tracking-[0.4em] text-[10px] z-40">
-        <span className="hover:text-yellow-500/50 transition-colors cursor-default">MSL 2026 EDITION</span>
+        <span className="hover:text-yellow-500/50 transition-colors cursor-default">{(useAuctionStore.getState().settings?.tournamentName || "MSL 2026").toUpperCase()} EDITION</span>
         <div className="w-1.5 h-1.5 rounded-full bg-white/10" />
-        <span className="opacity-50">© <span className="text-yellow-500/80">ENZEE CREATIONS</span></span>
+        <span className="opacity-50">© <span className="text-yellow-500/80">{useAuctionStore.getState().settings?.organizingCommittee || "ENZEE CREATIONS"}</span></span>
       </div>
 
       <style dangerouslySetInnerHTML={{ __html: `

@@ -76,6 +76,12 @@ export type UserRole = "admin" | "auctioneer" | "manager" | "viewer";
 
 export interface GlobalSettings {
   id: string; // usually 'global'
+  tournamentName: string;
+  tournamentAbbreviation: string;
+  season: string;
+  tournamentLogo: string;
+  organizingCommittee: string;
+  randomizeAuctionQueue: boolean;
   defaultBasePrice: number;
   bidIncrement: number;
   maxPlayersPerTeam: number;

@@ -42,6 +42,7 @@ interface TournamentState {
   generateFixtures: () => Promise<void>;
   updateFixtureResult: (fixtureId: string, homeScore: number, awayScore: number) => Promise<void>;
   updateFixtureDetails: (fixtureId: string, details: { time?: string, venue?: string }) => Promise<void>;
+  resetTournament: () => Promise<void>;
 }
 
 export const useTournamentStore = create<TournamentState>((set, get) => ({
@@ -85,10 +86,33 @@ export const useTournamentStore = create<TournamentState>((set, get) => ({
     }
   },
 
+  resetTournament: async () => {
+    const { fixtures, standings } = get();
+    // Wipe remote lists sequentially
+    for (const f of fixtures) {
+      await api.deleteFixture(f.id).catch(() => {});
+    }
+    for (const key of Object.keys(standings)) {
+      await api.deleteStanding(key).catch(() => {});
+    }
+    
+    // Clear local states & backend array
+    set({ fixtures: [], standings: {}, pools: null });
+    await api.updatePools({ poolA: [], poolB: [] });
+  },
+
   generateFixtures: async () => {
-    const { pools } = get();
+    const { pools, fixtures: storeFixtures, standings: storeStandings } = get();
     if (!pools || !pools.poolA.length) return;
 
+    // Purge any lingering state arrays first to prevent silent overlaps
+    for (const f of storeFixtures) {
+       await api.deleteFixture(f.id).catch(() => {});
+    }
+    for (const key of Object.keys(storeStandings)) {
+       await api.deleteStanding(key).catch(() => {});
+    }
+    
     const fixtures: Fixture[] = [];
     
     const generateForPool = (poolName: 'A' | 'B', teamIds: string[]) => {

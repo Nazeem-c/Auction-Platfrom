@@ -60,7 +60,7 @@ const RegisterTeamPage = () => {
             <h1 className="text-3xl font-display font-black text-white tracking-tighter uppercase mb-1">
               TEAM <span className="text-primary">REGISTRATION</span>
             </h1>
-            <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">Mahi Super League 2026</p>
+            <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">{(useAuctionStore.getState().settings?.tournamentName || "Mahi Super League 2026").toUpperCase()}</p>
           </div>
         </div>
 
