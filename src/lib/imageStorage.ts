@@ -1,4 +1,4 @@
-const DB_NAME = 'MSL_Auction_Images';
+const DB_NAME = 'CAL_Auction_Images';
 const STORE_NAME = 'images';
 const DB_VERSION = 1;
 

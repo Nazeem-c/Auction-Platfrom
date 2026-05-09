@@ -100,10 +100,10 @@ export default function AuctionPage() {
       <div className="flex flex-col items-center justify-center min-h-screen p-8">
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center">
           <div className="w-32 h-32 mx-auto mb-8 bg-primary/5 rounded-[2rem] p-6 border border-primary/10 flex items-center justify-center shadow-[0_0_50px_rgba(var(--primary),0.05)]">
-            <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain" />
+            <img src="/Logo-dark.svg" alt="CAL Logo" className="w-full h-full object-contain" />
           </div>
           <h1 className="text-6xl font-display font-black mb-4 tracking-tighter uppercase">
-            MAHI SUPER <span className="text-primary">LEAGUE</span>
+            CRICKET AUCTION <span className="text-primary">LEAGUE</span>
           </h1>
           <p className="text-muted-foreground mb-8 text-lg">
             {players.filter((p) => p.status === "unsold" && !p.isIcon).length} players ready · {teams.length} teams competing
@@ -271,11 +271,11 @@ export default function AuctionPage() {
                         )}
                       </div>
                       <div className="absolute -bottom-2 -right-2 z-20">
-                         <span className="flex items-center justify-center min-w-[3.5rem] h-12 px-3 bg-primary border-2 border-background rounded-xl text-lg font-black text-background shadow-xl uppercase">
-                           {currentPlayer.role.toLowerCase().includes('goal') ? 'GK' : 
-                            currentPlayer.role.toLowerCase().includes('def') ? 'DEF' :
-                            currentPlayer.role.toLowerCase().includes('mid') ? 'MID' : 'FWD'}
-                         </span>
+                          <span className="flex items-center justify-center min-w-[3.5rem] h-12 px-3 bg-primary border-2 border-background rounded-xl text-lg font-black text-background shadow-xl uppercase">
+                            {currentPlayer.role.toLowerCase().includes('bat') ? 'BAT' : 
+                             currentPlayer.role.toLowerCase().includes('bowl') ? 'BWL' :
+                             currentPlayer.role.toLowerCase().includes('keep') ? 'WK' : 'ALL'}
+                          </span>
                       </div>
                     </div>
                     <div className="space-y-3">

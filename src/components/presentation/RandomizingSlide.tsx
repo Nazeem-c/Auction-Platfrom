@@ -81,7 +81,7 @@ export default function RandomizingSlide() {
         >
           <div className="flex items-center justify-center gap-3 mb-2">
             <Zap className="text-primary w-6 h-6 animate-pulse" />
-            <span className="text-primary font-black tracking-[0.5em] text-[10px] uppercase">Initiating MSL Protocol</span>
+            <span className="text-primary font-black tracking-[0.5em] text-[10px] uppercase">Initiating CAL Protocol</span>
             <Zap className="text-primary w-6 h-6 animate-pulse" />
           </div>
           <h2 className="text-6xl font-display font-black text-white uppercase tracking-[0.2em] drop-shadow-[0_0_30px_rgba(var(--primary-rgb),0.4)]">
@@ -230,7 +230,7 @@ export default function RandomizingSlide() {
 
       {/* Footer Text */}
       <div className="absolute bottom-12 left-0 right-0 text-center">
-         <p className="text-white/10 font-black uppercase tracking-[1em] text-[8px]">MAHI SUPER LEAGUE SEASON 26 AUCTION SYSTEM // CORE.OS_4.0.2</p>
+         <p className="text-white/10 font-black uppercase tracking-[1em] text-[8px]">CRICKET AUCTION LEAGUE SEASON 26 AUCTION SYSTEM // CORE.OS_4.0.2</p>
       </div>
     </div>
   );

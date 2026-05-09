@@ -14,17 +14,19 @@ export default function SquadPresentationSlide({ teamId }: Props) {
 
   if (!team) return null;
 
-  // Group players by requested rows: GK, MID (Defenders + Midfielders), FWD
+  // Group players by cricket roles
   const groupedPlayers = {
-    GK: teamPlayers.filter(p => p.role === "Goalkeeper"),
-    MID: teamPlayers.filter(p => p.role === "Defender" || p.role === "Midfielder"),
-    FWD: teamPlayers.filter(p => p.role === "Forward")
+    BAT: teamPlayers.filter(p => p.role === "Batsman"),
+    BWL: teamPlayers.filter(p => p.role === "Bowler"),
+    ALL: teamPlayers.filter(p => p.role === "All Rounder"),
+    WK: teamPlayers.filter(p => p.role === "Wicket Keeper")
   };
 
   const layout = [
-    { id: 'GK', label: 'Goalkeepers', players: groupedPlayers.GK },
-    { id: 'MID', label: 'Defenders', players: groupedPlayers.MID },
-    { id: 'FWD', label: 'Forwards', players: groupedPlayers.FWD }
+    { id: 'BAT', label: 'Batsmen', players: groupedPlayers.BAT },
+    { id: 'BWL', label: 'Bowlers', players: groupedPlayers.BWL },
+    { id: 'ALL', label: 'All Rounders', players: groupedPlayers.ALL },
+    { id: 'WK', label: 'Wicket Keepers', players: groupedPlayers.WK }
   ];
 
   return (
@@ -221,7 +223,7 @@ export default function SquadPresentationSlide({ teamId }: Props) {
 
         {/* Global Footer */}
         <div className="absolute bottom-6 left-8 flex items-center gap-4 text-white/10 font-black uppercase tracking-[0.5em] text-[10px] z-20 pointer-events-none">
-          <span>MSL 2026</span>
+          <span>{(useAuctionStore.getState().settings?.tournamentName || "CAL 2026").toUpperCase()}</span>
           <div className="w-1 h-1 rounded-full bg-white/10" />
           <span>Live Presentation</span>
           <div className="w-1 h-1 rounded-full bg-white/10" />

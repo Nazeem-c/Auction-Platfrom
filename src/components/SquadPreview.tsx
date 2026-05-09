@@ -40,7 +40,7 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
       const dataUrl = canvas.toDataURL("image/png");
       const link = document.createElement("a");
       link.href = dataUrl;
-      link.download = `MSL_Squad_${team.name.replace(/\s+/g, '_').toUpperCase()}.png`;
+      link.download = `CAL_Squad_${team.name.replace(/\s+/g, '_').toUpperCase()}.png`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -79,7 +79,7 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
                         SQUAD <span className="text-yellow-600">LIST</span>
                      </h1>
                      <p className={`font-black uppercase tracking-[0.4em] text-slate-400 ${isStatic ? 'text-2xl' : 'text-xl'}`}>
-                       {team.name} <span className="mx-2 opacity-30">|</span> MSL 2026
+                       {team.name} <span className="mx-2 opacity-30">|</span> CAL 2026
                      </p>
                   </div>
                </div>
@@ -173,10 +173,10 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
             <div className="mt-auto pt-10 flex justify-between items-end border-t border-slate-100">
                <div className="flex items-center gap-4 opacity-50">
                   <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-200 p-2">
-                     <img src="/Logo-light.svg" className="w-full h-full object-contain" alt="MSL" />
+                     <img src="/Logo-light.svg" className="w-full h-full object-contain" alt="CAL" />
                   </div>
                   <div>
-                     <p className="font-black uppercase tracking-[0.4em] text-[10px] text-slate-400">MAHI SUPER LEAGUE OFFICIAL</p>
+                     <p className="font-black uppercase tracking-[0.4em] text-[10px] text-slate-400">CRICKET AUCTION LEAGUE OFFICIAL</p>
                      <p className="font-bold text-[8px] text-slate-300 uppercase tracking-widest mt-0.5">Official Squad Certification 2026</p>
                   </div>
                </div>
@@ -189,7 +189,7 @@ export function SquadPreview({ team, players, onClose, autoExport = false }: Pro
             
             {/* Background Big Watermark */}
             <div className="absolute bottom-6 right-6 opacity-[0.03] pointer-events-none select-none">
-               <span className="text-9xl font-black text-slate-900 uppercase tracking-tighter leading-none">MSL</span>
+               <span className="text-9xl font-black text-slate-900 uppercase tracking-tighter leading-none">CAL</span>
             </div>
          </div>
       </div>

@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useAuctionStore } from "@/store/auctionStore";
 
 export default function ThankYouSlide() {
   return (
@@ -44,7 +45,7 @@ export default function ThankYouSlide() {
         
         <div className="mt-20 flex justify-center gap-12">
           {[
-            { label: "FAIR PLAY", icon: "⚽" },
+            { label: "FAIR PLAY", icon: "🏏" },
             { label: "SPORTSMANSHIP", icon: "🤝" },
             { label: "EXCELLENCE", icon: "🏆" }
           ].map((item, i) => (
@@ -92,7 +93,7 @@ export default function ThankYouSlide() {
         ))}
       </div>
       <div className="absolute bottom-6 left-8 flex items-center gap-4 text-white/10 font-black uppercase tracking-[0.5em] text-[10px] z-20">
-        <span>MSL 2026</span>
+        <span>{(useAuctionStore.getState().settings?.tournamentName || "CAL 2026").toUpperCase()}</span>
         <div className="w-1 h-1 rounded-full bg-white/10" />
         <span>Live Presentation</span>
         <div className="w-1 h-1 rounded-full bg-white/10" />

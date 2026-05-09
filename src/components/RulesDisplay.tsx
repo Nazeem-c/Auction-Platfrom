@@ -51,9 +51,9 @@ export default function RulesDisplay() {
     },
     {
       icon: <ShieldCheck className="text-cyan-400" size={32} />,
-      title: "ഗോൾകീപ്പർ നിർബന്ധം | Mandatory GK",
-      desc: "ഓരോ ടീമിലും ഒരു ഗോൾകീപ്പർ നിർബന്ധമായും ഉണ്ടായിരിക്കണം.",
-      eng: "Each team must have at least one Goalkeeper in the squad.",
+      title: "വിക്കറ്റ് കീപ്പർ നിർബന്ധം | Mandatory WK",
+      desc: "ഓരോ ടീമിലും ഒരു വിക്കറ്റ് കീപ്പർ നിർബന്ധമായും ഉണ്ടായിരിക്കണം.",
+      eng: "Each team must have at least one Wicket Keeper in the squad.",
       color: "from-cyan-500/20 to-blue-500/10"
     }
   ];

@@ -123,7 +123,7 @@ export default function FixtureRevealSlide({ revealIndex }: FixtureRevealSlidePr
         className="mt-20 flex flex-col items-center gap-2"
       >
          <div className="text-white/40 font-black uppercase tracking-[0.8em] text-xs">
-            MSL 2026 Season
+            CAL 2026 Season
          </div>
          <div className="h-px w-64 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
       </motion.div>

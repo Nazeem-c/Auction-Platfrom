@@ -28,7 +28,7 @@ function applyIncomingState(payload: any) {
   if (state.players && Array.isArray(state.players)) {
     state.players = state.players.map((p: Player) => {
       if (!p.playerId) {
-        return { ...p, playerId: `MSL26${String(Math.floor(Math.random() * 900) + 100)}` };
+        return { ...p, playerId: `CRL26${String(Math.floor(Math.random() * 900) + 100)}` };
       }
       return p;
     });
@@ -161,9 +161,10 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   saleHistory: [],
   settings: {
     id: "global",
+    tournamentName: "Cricket Auction League",
     defaultBasePrice: 100,
     bidIncrement: 100,
-    maxPlayersPerTeam: 10,
+    maxPlayersPerTeam: 11,
     defaultTeamPurse: 5000
   },
   auction: {
@@ -335,7 +336,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
 
     // Clear any existing timer
     if (revealTimer) clearTimeout(revealTimer);
-    
+
     set((s) => ({ auction: { ...s.auction, isRandomizing: true } }));
     broadcastState(get());
 
@@ -377,12 +378,12 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
   prevPlayer: () => {
     const { auction, players } = get();
     if (auction.currentIndex <= 0) return;
-    
+
     // Find the previous player (regardless of status/sold/unsold for admin navigation)
     const prevIdx = auction.currentIndex - 1;
     const prevId = auction.shuffledOrder[prevIdx];
     const player = players.find((p) => p.id === prevId);
-    
+
     if (!player) return;
 
     set((s) => ({
@@ -595,7 +596,7 @@ export const useAuctionStore = create<AuctionStore>((set, get) => ({
         p.id === auction.currentPlayerId ? { ...p, status: "unsold" as const } : p
       ),
     }));
-    
+
     api.updatePlayer(auction.currentPlayerId, { status: "unsold" }).catch(console.error);
     api.updateAuctionState(get().auction).catch(console.error);
     broadcastState(get());

@@ -23,10 +23,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="p-6 border-b border-border">
           <Link to="/" className="flex items-center gap-3 group">
             <div className="w-10 h-10 rounded-xl bg-primary/10 p-1.5 border border-primary/20 flex items-center justify-center transition-transform group-hover:scale-110">
-              <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain" />
+              <img src="/Logo-dark.svg" alt="CAL Logo" className="w-full h-full object-contain" />
             </div>
             <div className="flex flex-col">
-              <span className="text-sm font-black text-primary leading-none tracking-tighter">MAHI SUPER</span>
+              <span className="text-sm font-black text-primary leading-none tracking-tighter">CRICKET AUCTION</span>
               <span className="text-xl font-display font-black text-foreground leading-none tracking-tight">LEAGUE</span>
             </div>
           </Link>

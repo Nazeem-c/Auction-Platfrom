@@ -55,12 +55,12 @@ const RegisterTeamPage = () => {
           </Link>
           <div className="flex flex-col items-center mb-8">
             <div className="w-20 h-20 mb-4 rounded-2xl bg-primary/10 p-4 border border-primary/20 flex items-center justify-center shadow-lg">
-               <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain" />
+               <img src="/Logo-dark.svg" alt="CAL Logo" className="w-full h-full object-contain" />
             </div>
             <h1 className="text-3xl font-display font-black text-white tracking-tighter uppercase mb-1">
               TEAM <span className="text-primary">REGISTRATION</span>
             </h1>
-            <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">Mahi Super League 2026</p>
+            <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">Cricket Auction League 2026</p>
           </div>
         </div>
 

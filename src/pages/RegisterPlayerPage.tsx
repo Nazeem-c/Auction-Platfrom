@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { CheckCircle, Upload } from "lucide-react";
 
-const POSITIONS = ["Forward", "Defender", "Keeper"];
+const POSITIONS = ["Batsman", "Bowler", "All Rounder", "Wicket Keeper"];
 
 const RegisterPlayerPage = () => {
   const [submitted, setSubmitted] = useState(false);
@@ -15,7 +15,7 @@ const RegisterPlayerPage = () => {
   const [form, setForm] = useState({
     name: "",
     phone: "",
-    role: "Forward",
+    role: "Batsman",
     location: "",
     previous_team: "",
     jersey_size: "",
@@ -35,7 +35,7 @@ const RegisterPlayerPage = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.phone.trim() || !form.role) {
-      toast.error("Please fill in Name, Phone and Position");
+      toast.error("Please fill in Name, Phone and Role");
       return;
     }
     setLoading(true);
@@ -65,7 +65,7 @@ const RegisterPlayerPage = () => {
 
   const resetForm = () => {
     setSubmitted(false);
-    setForm({ name: "", phone: "", role: "Forward", location: "", previous_team: "", jersey_size: "" });
+    setForm({ name: "", phone: "", role: "Batsman", location: "", previous_team: "", jersey_size: "" });
     setImageFile(null);
   };
 
@@ -75,7 +75,7 @@ const RegisterPlayerPage = () => {
         <div className="glass rounded-xl p-10 text-center max-w-md">
           <CheckCircle className="h-16 w-16 text-gold mx-auto mb-4" />
           <h1 className="text-3xl font-bold text-gold mb-2">Registration Complete!</h1>
-          <p className="text-muted-foreground">Your registration has been submitted. The admin will review and approve it. Your MSL ID will be assigned upon approval.</p>
+          <p className="text-muted-foreground">Your registration has been submitted. The admin will review and approve it. Your CAL ID will be assigned upon approval.</p>
           <Button onClick={resetForm} className="mt-6 gradient-gold text-primary-foreground">
             Register Another Player
           </Button>
@@ -89,12 +89,12 @@ const RegisterPlayerPage = () => {
       <div className="w-full max-w-lg">
         <div className="flex flex-col items-center mb-8">
           <div className="w-20 h-20 mb-4 rounded-2xl bg-primary/10 p-4 border border-primary/20 flex items-center justify-center shadow-lg">
-             <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain" />
+             <img src="/Logo-dark.svg" alt="CAL Logo" className="w-full h-full object-contain" />
           </div>
           <h1 className="text-3xl font-display font-black text-white tracking-tighter uppercase mb-1">
             PLAYER <span className="text-primary">REGISTRATION</span>
           </h1>
-          <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">Mahi Super League 2026</p>
+          <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">Cricket Auction League 2026</p>
         </div>
 
         <div className="glass rounded-xl p-6">
@@ -112,9 +112,9 @@ const RegisterPlayerPage = () => {
               <Input value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+91 98765 43210" required maxLength={20} />
             </div>
 
-            {/* Playing Position */}
+            {/* Playing Role */}
             <div className="space-y-2">
-              <Label>Playing Position <span className="text-destructive">*</span></Label>
+              <Label>Playing Role <span className="text-destructive">*</span></Label>
               <div className="flex gap-2 flex-wrap">
                 {POSITIONS.map((pos) => (
                   <button key={pos} type="button" onClick={() => update("role", pos)}

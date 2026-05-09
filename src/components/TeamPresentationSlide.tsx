@@ -1,6 +1,7 @@
 import { Team } from "@/types/auction";
 import { motion, AnimatePresence } from "framer-motion";
 import { SafeImage } from "./SafeImage";
+import { useAuctionStore } from "@/store/auctionStore";
 import { Trophy, Star, Users, Shield, Crown } from "lucide-react";
 
 interface Props {
@@ -74,11 +75,11 @@ export default function TeamPresentationSlide({ team }: Props) {
           className="flex items-center gap-4"
         >
           <div className="p-2">
-            <img src="/Logo-dark.svg" alt="MSL Logo" className="h-8 w-auto brightness-125" />
+            <img src="/Logo-dark.svg" alt="CAL Logo" className="h-8 w-auto brightness-125" />
           </div>
           <div className="flex flex-col">
             <span className="text-[10px] font-bold tracking-[0.3em] uppercase text-white/40"><span className="text-white">Town team palakkal</span> Presents</span>
-            <span className="text-xs font-black tracking-[0.1em] uppercase text-primary">Mahi Super League 2026</span>
+            <span className="text-xs font-black tracking-[0.1em] uppercase text-primary">{(useAuctionStore.getState().settings?.tournamentName || "Cricket Auction League 2026").toUpperCase()}</span>
           </div>
         </motion.div>
 
@@ -223,7 +224,7 @@ export default function TeamPresentationSlide({ team }: Props) {
            className="flex flex-col gap-1"
          >
             <span className="text-[10px] font-bold text-white/30 uppercase tracking-[0.5em]">Global Franchise Identity</span>
-            <span className="text-xs font-medium text-white/50 tracking-widest">© 2026 MSL OFFICIAL PRESENTATION PROTOCOL</span>
+            <span className="text-xs font-medium text-white/50 tracking-widest">© 2026 CAL OFFICIAL PRESENTATION PROTOCOL</span>
          </motion.div>
       </div>
 

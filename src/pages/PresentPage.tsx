@@ -390,9 +390,8 @@ export default function PresentPage() {
                 <RulesDisplay />
               </div>
 
-              {/* Decorative MSL Logo in background */}
               <div className="absolute -bottom-20 -right-20 opacity-[0.03] select-none pointer-events-none">
-                <h2 className="text-[20rem] font-black leading-none">MSL</h2>
+                <h2 className="text-[20rem] font-black leading-none">CAL</h2>
               </div>
             </motion.div>
           </motion.div>

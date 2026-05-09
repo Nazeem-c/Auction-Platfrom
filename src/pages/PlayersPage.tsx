@@ -37,7 +37,7 @@ type FormData = {
 const emptyForm: FormData = {
   playerId: "",
   name: "",
-  role: "Forward",
+  role: "Batsman",
   location: "",
   previousTeam: "",
   image: "",
@@ -45,11 +45,11 @@ const emptyForm: FormData = {
   jerseySize: "",
 };
 
-const POSITIONS = ["Forward", "Keeper", "Defender"];
+const POSITIONS = ["Batsman", "Bowler", "All Rounder", "Wicket Keeper"];
 
 // Random mock stats seeded per position for variety
 function defaultStats() {
-  return { pace: 0, shooting: 0, passing: 0, dribbling: 0, defending: 0, physical: 0 };
+  return { matches: 0, runs: 0, wickets: 0, average: 0, strikeRate: 0, economy: 0 };
 }
 
 
@@ -124,7 +124,7 @@ function PlayerForm({
             Player Name <span className="text-destructive">*</span>
           </label>
           <Input
-            placeholder="e.g. Lionel Messi"
+            placeholder="e.g. Virat Kohli"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             className="border-0 border-b-2 border-muted rounded-none bg-transparent px-0 focus-visible:ring-0 focus-visible:border-primary text-base"
@@ -146,10 +146,10 @@ function PlayerForm({
         </div>
 
 
-        {/* Playing Position */}
+        {/* Player Role */}
         <div>
           <label className="text-sm font-medium text-foreground mb-2 block">
-            Playing Position <span className="text-destructive">*</span>
+            Player Role <span className="text-destructive">*</span>
           </label>
           <div className="flex gap-3">
             {POSITIONS.map((pos) => (
@@ -331,7 +331,7 @@ function SubmissionPreview({ data, onDone, onAnother }: { data: FormData; onDone
             { label: "Name", value: data.name },
             { label: "Phone", value: data.phone || "N/A" },
             { label: "Player ID", value: data.playerId || "N/A" },
-            { label: "Position", value: data.role },
+            { label: "Role", value: data.role },
             { label: "Jersey Size", value: data.jerseySize || "N/A" },
             { label: "Location", value: data.location || "N/A" },
             { label: "Last Season Team", value: data.previousTeam || "N/A" },
@@ -408,7 +408,7 @@ function CsvImport({ onDone }: { onDone: () => void }) {
       const headers = lines[0].toLowerCase().split(",").map((h) => h.trim());
       const pidIdx = headers.findIndex((h) => h.includes("id") || h.includes("pid") || h.includes("playerid"));
       const nameIdx = headers.findIndex((h) => h.includes("name"));
-      const posIdx = headers.findIndex((h) => h.includes("position") || h.includes("role"));
+      const posIdx = headers.findIndex((h) => h.includes("role") || h.includes("position"));
       const phoneIdx = headers.findIndex((h) => h.includes("phone") || h.includes("contact") || h.includes("mobile"));
       const locIdx = headers.findIndex((h) => h.includes("location") || h.includes("city"));
       const jerseyIdx = headers.findIndex((h) => h.includes("jersey") || h.includes("size"));
@@ -420,9 +420,9 @@ function CsvImport({ onDone }: { onDone: () => void }) {
         const cols = lines[i].split(",").map((c) => c.trim());
         if (!cols[nameIdx]) continue;
         rows.push({
-          playerId: cols[pidIdx] || `MSL26${String(i).padStart(3, '0')}`,
+          playerId: cols[pidIdx] || `CAL26${String(i).padStart(3, '0')}`,
           name: cols[nameIdx] || "",
-          role: cols[posIdx] || "Forward",
+          role: cols[posIdx] || "Batsman",
           phone: cols[phoneIdx] || "",
           location: cols[cols.length > locIdx ? locIdx : -1] || "",
           jerseySize: cols[cols.length > jerseyIdx ? jerseyIdx : -1] || "",
@@ -473,7 +473,7 @@ function CsvImport({ onDone }: { onDone: () => void }) {
         <div className="bg-card border border-border border-t-0 p-6">
           <h1 className="text-2xl font-display font-bold">Bulk CSV Import</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Upload a CSV with columns: Name, Position, Location, Previous Team
+            Upload a CSV with columns: Name, Role, Location, Previous Team
           </p>
         </div>
       </div>
@@ -554,7 +554,7 @@ function CsvImport({ onDone }: { onDone: () => void }) {
           >
             <FileSpreadsheet size={32} className="mx-auto mb-3" />
             <span className="text-sm font-medium block">Click to upload CSV file</span>
-            <span className="text-xs block mt-1">Columns: Name, Position, Location, Phone, Jersey Size, Previous Team</span>
+            <span className="text-xs block mt-1">Columns: Name, Role, Location, Phone, Jersey Size, Previous Team</span>
           </button>
         </div>
       )}

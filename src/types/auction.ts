@@ -13,7 +13,15 @@ export interface Player {
   location: string;
   phone: string;
   image: string;
-  stats: Record<string, number>;
+  stats: {
+    matches?: number;
+    runs?: number;
+    wickets?: number;
+    average?: number;
+    strikeRate?: number;
+    economy?: number;
+    [key: string]: number | undefined;
+  };
   previousTeam?: string;
   jerseySize?: string;
   videoLink?: string;
@@ -76,6 +84,7 @@ export type UserRole = "admin" | "auctioneer" | "manager" | "viewer";
 
 export interface GlobalSettings {
   id: string; // usually 'global'
+  tournamentName: string;
   defaultBasePrice: number;
   bidIncrement: number;
   maxPlayersPerTeam: number;

@@ -24,9 +24,15 @@ export default function DashboardPage() {
   const totalSpent = sold.reduce((s, p) => s + (p.soldPrice || 0), 0);
 
   const handleSync = async () => {
+    const SPREADSHEET_URL = ""; // Provide your new spreadsheet export URL here
+    
+    if (!SPREADSHEET_URL) {
+      toast.error("Spreadsheet URL not configured. Please provide a valid export link.");
+      return;
+    }
+
     setIsSyncing(true);
     try {
-      const SPREADSHEET_URL = "https://docs.google.com/spreadsheets/d/12HgvZFv6JAsEMszRZZrJ-BsSAp5iEs_rcbEopt6ecsM/export?format=csv";
       const response = await fetch(SPREADSHEET_URL);
       const csvData = await response.text();
       
@@ -63,7 +69,7 @@ export default function DashboardPage() {
 
       // Find indices based on headers
       const nameIdx = headers.findIndex(h => h.includes("player name"));
-      const roleIdx = headers.findIndex(h => h.includes("position"));
+      const roleIdx = headers.findIndex(h => h.includes("role") || h.includes("position"));
       const photoIdx = headers.findIndex(h => h.includes("player image"));
       const paymentIdx = headers.findIndex(h => h.includes("payment screenshot"));
       const locationIdx = headers.findIndex(h => h.includes("location"));
@@ -88,7 +94,7 @@ export default function DashboardPage() {
       };
 
       const mappedPlayers = dataRows.map((row, index) => {
-        const id = `MSL26${String(index + 1).padStart(3, "0")}`;
+        const id = `CAL26${String(index + 1).padStart(3, "0")}`;
         const name = (nameIdx !== -1 ? row[nameIdx] : "") || "Unknown Player";
         const trimmedName = name.replace(/icon/gi, "").trim();
         
@@ -115,12 +121,12 @@ export default function DashboardPage() {
           basePrice: 100,
           country: "India",
           stats: {
-            pace: 50,
-            shooting: 50,
-            passing: 50,
-            dribbling: 50,
-            defending: 50,
-            physical: 50,
+            matches: 0,
+            runs: 0,
+            wickets: 0,
+            average: 0,
+            strikeRate: 0,
+            economy: 0,
           },
           isIcon: isIcon,
         };

@@ -1,6 +1,7 @@
 import { Player, Team } from "@/types/auction";
 import { motion, AnimatePresence, useSpring, useTransform } from "framer-motion";
 import { SafeImage } from "./SafeImage";
+import { useAuctionStore } from "@/store/auctionStore";
 import { useEffect, useState } from "react";
 
 interface Props {
@@ -99,12 +100,12 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
   const pillText = player.role.toUpperCase();
 
   const stats = [
-    { label: "PAC", value: player.stats.pace || 0 },
-    { label: "SHO", value: player.stats.shooting || 0 },
-    { label: "PAS", value: player.stats.passing || 0 },
-    { label: "DRI", value: player.stats.dribbling || 0 },
-    { label: "DEF", value: player.stats.defending || 0 },
-    { label: "PHY", value: player.stats.physical || 0 },
+    { label: "MTCH", value: player.stats.matches || 0 },
+    { label: "RUNS", value: player.stats.runs || 0 },
+    { label: "WKTS", value: player.stats.wickets || 0 },
+    { label: "AVG", value: player.stats.average || 0 },
+    { label: "S/R", value: player.stats.strikeRate || 0 },
+    { label: "ECO", value: player.stats.economy || 0 },
   ];
 
   // Standardize color theme for every card
@@ -195,7 +196,7 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
         }
       `}</style>
 
-      <span className="text-4xl font-black text-white uppercase">MAHI SUPER LEAGUE - 2026</span>
+      <span className="text-4xl font-black text-white uppercase">{(useAuctionStore.getState().settings?.tournamentName || "Cricket Auction League 2026").toUpperCase()}</span>
       {/* ── Ambient background textures ── */}
       <div className="absolute inset-0 pointer-events-none">
         <div className={`absolute top-[20%] right-[30%] w-[40vw] h-[40vw] ${colors.bgGlow2} rounded-full blur-[100px] opacity-50`} />
@@ -492,7 +493,7 @@ export default function PlayerSlide({ player, currentBid = 0, bidderTeam, previe
       )}
       
       <div className="absolute bottom-6 left-8 flex items-center gap-4 text-white/10 font-black uppercase tracking-[0.5em] text-[10px] z-20">
-        <span>MSL 2026</span>
+        <span>{(useAuctionStore.getState().settings?.tournamentName || "CAL 2026").toUpperCase()}</span>
         <div className="w-1 h-1 rounded-full bg-white/10" />
         <span>Live Presentation</span>
         <div className="w-1 h-1 rounded-full bg-white/10" />

@@ -140,7 +140,7 @@ export default function PoolGenerationSlide({ poolData }: PoolGenerationSlidePro
             <div className="absolute inset-0 flex items-center justify-center">
                <div className="w-32 h-32 rounded-full bg-[#0a0a0a] border-[8px] border-white/5 flex items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] relative">
                   <div className="absolute inset-0 bg-primary/10 rounded-full animate-pulse blur-xl" />
-                  <img src="/Logo-dark.svg" className="w-16 h-16 object-contain relative z-10 opacity-80" alt="MSL" />
+                  <img src="/Logo-dark.svg" className="w-16 h-16 object-contain relative z-10 opacity-80" alt="CAL" />
                </div>
             </div>
           </div>
@@ -245,7 +245,7 @@ export default function PoolGenerationSlide({ poolData }: PoolGenerationSlidePro
                 >
                    <div className="h-px w-24 bg-gradient-to-r from-transparent to-white/20" />
                    <div className="text-white font-black uppercase tracking-[0.6em] text-xl">
-                      MSL <span className="text-primary">2026</span>
+                      CAL <span className="text-primary">2026</span>
                    </div>
                    <div className="h-px w-24 bg-gradient-to-l from-transparent to-white/20" />
                 </motion.div>
@@ -279,7 +279,7 @@ export default function PoolGenerationSlide({ poolData }: PoolGenerationSlidePro
       </AnimatePresence>
 
       <div className="absolute bottom-6 left-8 flex items-center gap-4 text-white/10 font-black uppercase tracking-[0.5em] text-[10px] z-[120]">
-        <span>MSL 2026</span>
+        <span>{(useAuctionStore.getState().settings?.tournamentName || "CAL 2026").toUpperCase()}</span>
         <div className="w-1 h-1 rounded-full bg-white/10" />
         <span>Live Presentation</span>
         <div className="w-1 h-1 rounded-full bg-white/10" />

@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { useAuctionStore } from "@/store/auctionStore";
 import html2canvas from "html2canvas";
 import { getLocalImage } from "./imageStorage";
 
@@ -110,7 +111,7 @@ export async function exportPlayerCardPdf(player: any, allPlayers?: any[]) {
     doc.setTextColor(0, 0, 0);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
-    doc.text(String(p.playerId || 'MSL-00'), imgX + 20, imgY + 11.5, { align: 'center' });
+    doc.text(String(p.playerId || 'CAL-00'), imgX + 20, imgY + 11.5, { align: 'center' });
 
     // 4. RIGHT HALF: Info
     const infoX = w / 2 + 14;
@@ -201,19 +202,19 @@ export async function exportPlayerCardPdf(player: any, allPlayers?: any[]) {
     doc.setFont('helvetica', 'normal');
     doc.text('OFFICIAL PLAYER PROFILE CERTIFICATION', infoX, footerY + 6);
     doc.setFontSize(7);
-    doc.text('MAHI SUPER LEAGUE \u00A9 2026', infoX, footerY + 11);
+    doc.text(`${(useAuctionStore.getState().settings.tournamentName || "CRICKET AUCTION LEAGUE").toUpperCase()} \u00A9 ${new Date().getFullYear()}`, infoX, footerY + 11);
 
     // Watermark
     doc.setTextColor(20, 20, 20);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(80);
-    doc.text('MSL', w - 15, h - 15, { align: 'right' });
+    doc.text('CAL', w - 15, h - 15, { align: 'right' });
   }
 
   const name = player?.name?.replace(/\s+/g, '_').toUpperCase() || 'PLAYER';
   const fileName = allPlayers
-    ? `MSL_All_Player_Profiles_${new Date().toISOString().slice(0, 10)}.pdf`
-    : `MSL_Player_Profile_${name}.pdf`;
+    ? `CAL_All_Player_Profiles_${new Date().toISOString().slice(0, 10)}.pdf`
+    : `CAL_Player_Profile_${name}.pdf`;
 
   doc.save(fileName);
 }
@@ -323,7 +324,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
     format: "a4",
   });
 
-  const mslYellow = [234, 179, 8]; // yellow-600/500
+  const calYellow = [234, 179, 8]; // yellow-600/500
   const slate900 = [15, 23, 42];
   const slate400 = [148, 163, 184];
   const zinc100 = [244, 244, 245];
@@ -336,7 +337,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
   doc.rect(0, 0, width, height, 'F');
 
   // Subtle Tech Grid (Dots)
-  doc.setFillColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+  doc.setFillColor(calYellow[0], calYellow[1], calYellow[2]);
   for (let x = 10; x < width; x += 20) {
     for (let y = 10; y < height; y += 20) {
       doc.circle(x, y, 0.1, 'F');
@@ -356,16 +357,16 @@ export async function exportSquadPoster(team: any, players: any[]) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(32);
   doc.text("SQUAD ", 50, 28);
-  doc.setTextColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+  doc.setTextColor(calYellow[0], calYellow[1], calYellow[2]);
   doc.text("LIST", 94, 28);
 
   doc.setTextColor(slate400[0], slate400[1], slate400[2]);
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
-  doc.text(`${team.name.toUpperCase()}  |  MSL 2026`, 50, 35);
+  doc.text(`${team.name.toUpperCase()}  |  ${(useAuctionStore.getState().settings.tournamentName || "MSL 2026").toUpperCase()}`, 50, 35);
 
   // Official Badge
-  doc.setFillColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+  doc.setFillColor(calYellow[0], calYellow[1], calYellow[2]);
   doc.rect(width - 60, 15, 40, 6, 'F');
   doc.setTextColor(0, 0, 0);
   doc.setFontSize(7);
@@ -387,7 +388,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
     // Card BG
     doc.setFillColor(zinc100[0], zinc100[1], zinc100[2]);
     doc.roundedRect(iconX, iconY, iconW, iconH, 5, 5, 'F');
-    doc.setDrawColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+    doc.setDrawColor(calYellow[0], calYellow[1], calYellow[2]);
     doc.setLineWidth(0.5);
     doc.roundedRect(iconX, iconY, iconW, iconH, 5, 5, 'D');
 
@@ -399,7 +400,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
     }
 
     // Badge
-    doc.setFillColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+    doc.setFillColor(calYellow[0], calYellow[1], calYellow[2]);
     doc.rect(iconX + 10, iconY + (iconH - 25), 20, 4, 'F');
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(6);
@@ -465,7 +466,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
     }
 
     // Role Badge
-    doc.setFillColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+    doc.setFillColor(calYellow[0], calYellow[1], calYellow[2]);
     doc.rect(px + 4, py + (pH - 22), pW - 8, 3, 'F');
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(5);
@@ -477,7 +478,7 @@ export async function exportSquadPoster(team: any, players: any[]) {
     doc.text(p.name.toUpperCase(), px + pW / 2, py + (pH - 13), { align: "center", maxWidth: pW - 2 });
 
     // Price
-    doc.setTextColor(mslYellow[0], mslYellow[1], mslYellow[2]);
+    doc.setTextColor(calYellow[0], calYellow[1], calYellow[2]);
     doc.setFontSize(7);
     doc.text(`₹${p.soldPrice}L`, px + pW / 2, py + (pH - 9), { align: "center" });
 
@@ -502,14 +503,14 @@ export async function exportSquadPoster(team: any, players: any[]) {
   doc.setDrawColor(240, 240, 240);
   doc.line(20, footerY, width - 20, footerY);
 
-  // MSL Branding
+  // CAL Branding
   doc.setTextColor(slate400[0], slate400[1], slate400[2]);
   doc.setFontSize(8);
-  doc.text("MAHI SUPER LEAGUE OFFICIAL CERTIFICATION 2026", 20, footerY + 8);
+  doc.text(`${(useAuctionStore.getState().settings.tournamentName || "CRICKET AUCTION LEAGUE").toUpperCase()} OFFICIAL CERTIFICATION ${new Date().getFullYear()}`, 20, footerY + 8);
   doc.setFontSize(6);
   doc.text(`REGISTRY AUTHENTICATED: ${new Date().toLocaleDateString('en-GB')}`, 20, footerY + 12);
 
-  doc.save(`MSL_Squad_Poster_${team.name.replace(/\s+/g, '_').toUpperCase()}.pdf`);
+  doc.save(`CAL_Squad_Poster_${team.name.replace(/\s+/g, '_').toUpperCase()}.pdf`);
 }
 
 export function exportPointsTable(standings: any, pools: any, teams: any[]) {
@@ -535,7 +536,7 @@ export function exportPointsTable(standings: any, pools: any, teams: any[]) {
   doc.setTextColor(0, 0, 0);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
-  doc.text("MAHI SUPER LEAGUE - 2026 OFFICIAL STANDINGS", width / 2, 8, { align: "center" });
+  doc.text(`${(useAuctionStore.getState().settings.tournamentName || "CRICKET AUCTION LEAGUE").toUpperCase()} - OFFICIAL STANDINGS`, width / 2, 8, { align: "center" });
 
   doc.setTextColor(white[0], white[1], white[2]);
   doc.setFontSize(32);
@@ -628,9 +629,9 @@ export function exportPointsTable(standings: any, pools: any, teams: any[]) {
 
   doc.setTextColor(100, 100, 100);
   doc.setFontSize(7);
-  doc.text("Generated by and copyright goes to MSL committee", width / 2, height - 8, { align: "center" });
+  doc.text("Generated by and copyright goes to CAL committee", width / 2, height - 8, { align: "center" });
 
-  doc.save("MSL_Points_Table_2026.pdf");
+  doc.save("CAL_Points_Table_2026.pdf");
 }
 
 export function exportMatchSchedule(fixtures: any[], teams: any[]) {
@@ -656,7 +657,7 @@ export function exportMatchSchedule(fixtures: any[], teams: any[]) {
   doc.setTextColor(0, 0, 0);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
-  doc.text("MAHI SUPER LEAGUE - 2026 OFFICIAL SCHEDULE", width / 2, 8, { align: "center" });
+  doc.text(`${(useAuctionStore.getState().settings.tournamentName || "CRICKET AUCTION LEAGUE").toUpperCase()} - OFFICIAL SCHEDULE`, width / 2, 8, { align: "center" });
 
   doc.setTextColor(white[0], white[1], white[2]);
   doc.setFontSize(26);
@@ -711,9 +712,9 @@ export function exportMatchSchedule(fixtures: any[], teams: any[]) {
 
   doc.setTextColor(100, 100, 100);
   doc.setFontSize(7);
-  doc.text("Generated by and copyright goes to MSL committee", width / 2, height - 8, { align: "center" });
+  doc.text("Generated by and copyright goes to CAL committee", width / 2, height - 8, { align: "center" });
 
-  doc.save("MSL_Match_Schedule_2026.pdf");
+  doc.save("CAL_Match_Schedule_2026.pdf");
 }
 
 export function exportSinglePlayerProfile(player: any) {
@@ -741,7 +742,7 @@ export function exportSinglePlayerProfile(player: any) {
   doc.setTextColor(0, 0, 0);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.text("MAHI SUPER LEAGUE 2026 - OFFICIAL PLAYER PROFILE", width / 2, 10, { align: "center" });
+  doc.text(`${(useAuctionStore.getState().settings.tournamentName || "CRICKET AUCTION LEAGUE").toUpperCase()} - OFFICIAL PLAYER PROFILE`, width / 2, 10, { align: "center" });
 
   // Main Card Area
   doc.setFillColor(cardBg[0], cardBg[1], cardBg[2]);
@@ -795,7 +796,7 @@ export function exportSinglePlayerProfile(player: any) {
   doc.roundedRect(width - 70, height - 40, 50, 20, 2, 2, 'D');
   doc.setTextColor(gold[0], gold[1], gold[2]);
   doc.setFontSize(8);
-  doc.text("OFFICIAL MSL", width - 45, height - 32, { align: "center" });
+  doc.text("OFFICIAL CAL", width - 45, height - 32, { align: "center" });
   doc.text("REGISTRY 2026", width - 45, height - 26, { align: "center" });
 
 
