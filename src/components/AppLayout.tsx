@@ -1,13 +1,16 @@
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, Users, Shield, Presentation, Trophy, Monitor } from "lucide-react";
+import { LayoutDashboard, Users, Shield, Presentation, Trophy, Monitor, Settings } from "lucide-react";
 
 const navItems = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { to: "/players", icon: Users, label: "Players" },
   { to: "/teams", icon: Shield, label: "Teams" },
   { to: "/auction", icon: Presentation, label: "Auction" },
   { to: "/presenter", icon: Monitor, label: "Presenter" },
+  { to: "/tournament", icon: Trophy, label: "Tournament" },
   { to: "/results", icon: Trophy, label: "Results" },
+  { to: "/analysis", icon: Presentation, label: "Analysis" },
+  { to: "/settings", icon: Settings, label: "Settings" },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -15,15 +18,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      {/* Sidebar */}
-      <aside className="w-64 border-r border-border bg-card flex flex-col shrink-0">
+      {/* Sidebar — fixed, never scrolls */}
+      <aside className="w-64 fixed left-0 top-0 h-screen border-r border-border bg-card flex flex-col shrink-0 z-40">
         <div className="p-6 border-b border-border">
-          <h1 className="text-2xl font-display font-bold tracking-wider">
-            <span className="text-primary">AUCTION</span>
-            <span className="text-foreground opacity-60 text-lg ml-1">LIVE</span>
-          </h1>
+          <Link to="/dashboard" className="flex items-center gap-3 group">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 p-1.5 border border-primary/20 flex items-center justify-center transition-transform group-hover:scale-110">
+              <Trophy className="w-6 h-6 text-primary" />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-sm font-black text-primary leading-none tracking-tighter uppercase italic">Auction</span>
+              <span className="text-xl font-display font-black text-foreground leading-none tracking-tight uppercase">Platform</span>
+            </div>
+          </Link>
         </div>
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
           {navItems.map(({ to, icon: Icon, label }) => {
             const active = pathname === to;
             return (
@@ -49,8 +57,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Main */}
-      <main className="flex-1 overflow-auto">{children}</main>
+      {/* Main — offset by sidebar width */}
+      <main className="flex-1 ml-64 overflow-auto">{children}</main>
     </div>
   );
 }

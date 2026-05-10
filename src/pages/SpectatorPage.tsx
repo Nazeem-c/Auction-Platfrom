@@ -2,6 +2,7 @@ import { useAuctionStore } from "@/store/auctionStore";
 import { AnimatePresence, motion } from "framer-motion";
 import { Users, Eye } from "lucide-react";
 import PlayerSlide from "@/components/PlayerSlide";
+import { SafeImage } from "@/components/SafeImage";
 import { useCallback, useState, useEffect } from "react";
 
 export default function SpectatorPage() {
@@ -12,9 +13,20 @@ export default function SpectatorPage() {
   const currentBidder = teams.find((t) => t.id === auction.currentBidderId);
 
   const enterFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
-      setIsFullscreen(true);
+    try {
+      if (!document.fullscreenElement && document.documentElement) {
+        const docEl = document.documentElement as any;
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch((err: any) => console.log(err));
+        } else if (docEl.webkitRequestFullscreen) { /* Safari */
+          docEl.webkitRequestFullscreen();
+        } else if (docEl.msRequestFullscreen) { /* IE11 */
+          docEl.msRequestFullscreen();
+        }
+        setIsFullscreen(true);
+      }
+    } catch (err) {
+      console.error("Error attempting to enable fullscreen:", err);
     }
   }, []);
 
@@ -68,7 +80,7 @@ export default function SpectatorPage() {
           <div className="flex items-center gap-2">
             <Users size={14} className="text-muted-foreground" />
             <span className="text-xs text-muted-foreground">
-              {auction.currentIndex + 1} / {auction.shuffledOrder.length}
+              {auction.currentIndex + 1} / {(auction.shuffledOrder || []).length}
             </span>
           </div>
         </div>
@@ -111,8 +123,15 @@ export default function SpectatorPage() {
                   animate={{ opacity: 1, y: 0 }}
                   className={`flex justify-between text-sm py-2 px-3 rounded-lg ${i === 0 ? "bg-primary/10 border border-primary/30" : ""}`}
                 >
-                  <span className="text-muted-foreground">{b.teamName}</span>
-                  <span className="text-primary font-display font-bold">₹{b.amount}L</span>
+                  <div>
+                    <span className="text-muted-foreground">{b.teamName}</span>
+                    {b.playerDisplayId && (
+                      <span className="text-[8px] font-black bg-white/5 border border-white/10 px-1 ml-2 text-white/40 rounded uppercase tracking-tighter">
+                        {b.playerDisplayId}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-primary font-display font-bold">₹{b.amount}</span>
                 </motion.div>
               ))
             )}
@@ -124,9 +143,11 @@ export default function SpectatorPage() {
             <div className="space-y-2">
               {teams.map((t) => (
                 <div key={t.id} className="flex items-center gap-2 text-xs">
-                  <span>{t.logo}</span>
+                  <div className="w-5 h-5 rounded bg-muted/50 flex items-center justify-center p-0.5 overflow-hidden shrink-0">
+                    <SafeImage src={t.logo} alt={t.name} className="w-full h-full object-contain" />
+                  </div>
                   <span className="flex-1 text-muted-foreground truncate">{t.name}</span>
-                  <span className="font-display font-semibold">₹{t.remainingPurse}L</span>
+                  <span className="font-display font-semibold">₹{t.remainingPurse}</span>
                 </div>
               ))}
             </div>

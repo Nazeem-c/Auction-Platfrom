@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Team } from "@/types/auction";
 import { useEffect } from "react";
 import confetti from "canvas-confetti";
+import { SafeImage } from "./SafeImage";
 
 interface Props {
   playerName: string;
@@ -53,9 +54,9 @@ export default function SoldOverlay({ playerName, amount, team }: Props) {
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ delay: 0.2, type: "spring", damping: 12 }}
-          className="text-8xl mb-4"
+          className="w-32 h-32 mx-auto mb-4 bg-white/10 rounded-3xl p-4 flex items-center justify-center shadow-2xl border border-white/10"
         >
-          {team.logo}
+          <SafeImage src={team.logo} alt={team.name} className="w-full h-full object-contain" />
         </motion.div>
 
         <motion.h2
@@ -82,7 +83,7 @@ export default function SoldOverlay({ playerName, amount, team }: Props) {
           transition={{ delay: 0.55, type: "spring", damping: 10 }}
           className="text-7xl font-display font-bold text-primary glow-gold-intense"
         >
-          ₹{amount}L
+          ₹{amount}
         </motion.p>
       </motion.div>
     </motion.div>
