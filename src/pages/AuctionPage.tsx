@@ -2,7 +2,7 @@ import { useAuctionStore } from "@/store/auctionStore";
 import { usePresentationStore } from "@/store/presentationStore";
 import { motion, AnimatePresence } from "framer-motion";
 import { SafeImage } from "@/components/SafeImage";
-import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Undo2, MonitorPlay, Trash2, Loader2, FastForward, ArrowLeft, RotateCcw } from "lucide-react";
+import { Play, SkipForward, SkipBack, Shuffle, Maximize, Gavel, XCircle, Undo2, MonitorPlay, Trash2, Loader2, FastForward, ArrowLeft, RotateCcw, Trophy } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useState, useCallback, useEffect } from "react";
@@ -100,10 +100,10 @@ export default function AuctionPage() {
       <div className="flex flex-col items-center justify-center min-h-screen p-8">
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center">
           <div className="w-32 h-32 mx-auto mb-8 bg-primary/5 rounded-[2rem] p-6 border border-primary/10 flex items-center justify-center shadow-[0_0_50px_rgba(var(--primary),0.05)]">
-            <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain" />
+            <Trophy className="w-full h-full text-primary" />
           </div>
           <h1 className="text-6xl font-display font-black mb-4 tracking-tighter uppercase">
-            MAHI SUPER <span className="text-primary">LEAGUE</span>
+            AUCTION <span className="text-primary">PLATFORM</span>
           </h1>
           <p className="text-muted-foreground mb-8 text-lg">
             {players.filter((p) => p.status === "unsold" && !p.isIcon).length} players ready · {teams.length} teams competing

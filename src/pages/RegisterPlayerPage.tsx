@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { CheckCircle, Upload } from "lucide-react";
+import { CheckCircle, Upload, Trophy } from "lucide-react";
 
 const POSITIONS = ["Forward", "Defender", "Keeper"];
 
@@ -75,7 +75,7 @@ const RegisterPlayerPage = () => {
         <div className="glass rounded-xl p-10 text-center max-w-md">
           <CheckCircle className="h-16 w-16 text-gold mx-auto mb-4" />
           <h1 className="text-3xl font-bold text-gold mb-2">Registration Complete!</h1>
-          <p className="text-muted-foreground">Your registration has been submitted. The admin will review and approve it. Your MSL ID will be assigned upon approval.</p>
+          <p className="text-muted-foreground">Your registration has been submitted. The admin will review and approve it. Your Platform ID will be assigned upon approval.</p>
           <Button onClick={resetForm} className="mt-6 gradient-gold text-primary-foreground">
             Register Another Player
           </Button>
@@ -89,12 +89,12 @@ const RegisterPlayerPage = () => {
       <div className="w-full max-w-lg">
         <div className="flex flex-col items-center mb-8">
           <div className="w-20 h-20 mb-4 rounded-2xl bg-primary/10 p-4 border border-primary/20 flex items-center justify-center shadow-lg">
-             <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain" />
+             <Trophy className="w-full h-full text-primary" />
           </div>
           <h1 className="text-3xl font-display font-black text-white tracking-tighter uppercase mb-1">
             PLAYER <span className="text-primary">REGISTRATION</span>
           </h1>
-          <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">Mahi Super League 2026</p>
+          <p className="text-[10px] font-black text-primary/60 uppercase tracking-[0.3em]">Auction Platform 2026</p>
         </div>
 
         <div className="glass rounded-xl p-6">

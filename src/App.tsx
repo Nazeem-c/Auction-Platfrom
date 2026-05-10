@@ -22,8 +22,9 @@ import RegisterTeamPage from "@/pages/RegisterTeamPage";
 import SettingsPage from "@/pages/SettingsPage";
 import NotFound from "./pages/NotFound";
 
-const queryClient = new QueryClient();
+import LandingPage from "@/pages/LandingPage";
 
+const queryClient = new QueryClient();
 
 const DataProvider = ({ children }: { children: React.ReactNode }) => {
   const hydrateStore = useAuctionStore((state) => state.hydrateStore);
@@ -111,16 +112,15 @@ const App = () => (
         <DataProvider>
           <Routes>
             {/* Public routes */}
+            <Route path="/" element={<LandingPage />} />
             <Route path="/register/player" element={<RegisterPlayerPage />} />
             <Route path="/register/team" element={<RegisterTeamPage />} />
             <Route path="/spectator" element={<SpectatorPage />} />
             <Route path="/present" element={<PresentPage />} />
 
-            {/* Admin routes (formerly protected) */}
+            {/* Admin routes */}
+            <Route path="/dashboard" element={<AppLayout><DashboardPage /></AppLayout>} />
             <Route path="/presenter" element={<AppLayout><PresenterControlPage /></AppLayout>} />
-
-            {/* Admin routes (formerly protected) */}
-            <Route path="/" element={<AppLayout><DashboardPage /></AppLayout>} />
             <Route path="/players" element={<AppLayout><PlayersPage /></AppLayout>} />
             <Route path="/teams" element={<AppLayout><TeamsPage /></AppLayout>} />
             <Route path="/auction" element={<AuctionPage />} />

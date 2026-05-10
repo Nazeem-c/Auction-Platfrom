@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { LayoutDashboard, Users, Shield, Presentation, Trophy, Monitor, Settings } from "lucide-react";
 
 const navItems = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { to: "/players", icon: Users, label: "Players" },
   { to: "/teams", icon: Shield, label: "Teams" },
   { to: "/auction", icon: Presentation, label: "Auction" },
@@ -21,13 +21,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Sidebar — fixed, never scrolls */}
       <aside className="w-64 fixed left-0 top-0 h-screen border-r border-border bg-card flex flex-col shrink-0 z-40">
         <div className="p-6 border-b border-border">
-          <Link to="/" className="flex items-center gap-3 group">
+          <Link to="/dashboard" className="flex items-center gap-3 group">
             <div className="w-10 h-10 rounded-xl bg-primary/10 p-1.5 border border-primary/20 flex items-center justify-center transition-transform group-hover:scale-110">
-              <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain" />
+              <Trophy className="w-6 h-6 text-primary" />
             </div>
             <div className="flex flex-col">
-              <span className="text-sm font-black text-primary leading-none tracking-tighter">MAHI SUPER</span>
-              <span className="text-xl font-display font-black text-foreground leading-none tracking-tight">LEAGUE</span>
+              <span className="text-sm font-black text-primary leading-none tracking-tighter uppercase italic">Auction</span>
+              <span className="text-xl font-display font-black text-foreground leading-none tracking-tight uppercase">Platform</span>
             </div>
           </Link>
         </div>

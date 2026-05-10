@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Team } from "@/types/auction";
 import { SafeImage } from "../SafeImage";
 import { useEffect, useState } from "react";
+import { Trophy } from "lucide-react";
 
 interface Props {
   teams: Team[];
@@ -115,7 +116,7 @@ export default function WelcomeSlide({ teams }: Props) {
           />
           
           <div className="relative w-44 h-44 lg:w-56 lg:h-56 flex items-center justify-center bg-black/40 backdrop-blur-2xl border border-white/10 rounded-[3rem] shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden p-8 animate-float">
-             <img src="/Logo-dark.svg" alt="MSL Logo" className="w-full h-full object-contain brightness-110 drop-shadow-[0_0_20px_rgba(234,179,8,0.5)]" />
+             <Trophy className="w-full h-full text-primary brightness-110 drop-shadow-[0_0_20px_rgba(234,179,8,0.5)]" />
              {/* Glossy Reflection Overlay */}
              <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-transparent pointer-events-none" />
              
@@ -157,8 +158,8 @@ export default function WelcomeSlide({ teams }: Props) {
               transition={{ duration: 1.2, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
               className="text-4xl lg:text-[7rem] font-black text-white leading-none tracking-tighter uppercase flex items-center gap-6"
             >
-              <span className="block text-white/95">MAHI SUPER</span>
-              <span className="block text-yellow-500 animate-pulse-glow">LEAGUE</span>
+              <span className="block text-white/95">AUCTION</span>
+              <span className="block text-yellow-500 animate-pulse-glow">PLATFORM</span>
             </motion.h1>
             
             {/* Shifting Glow behind title */}
@@ -231,7 +232,7 @@ export default function WelcomeSlide({ teams }: Props) {
       </div>
 
       <div className="absolute bottom-6 left-10 flex items-center gap-6 text-white/20 font-black uppercase tracking-[0.4em] text-[10px] z-40">
-        <span className="hover:text-yellow-500/50 transition-colors cursor-default">MSL 2026 EDITION</span>
+        <span className="hover:text-yellow-500/50 transition-colors cursor-default">AUCTION PLATFORM 2026</span>
         <div className="w-1.5 h-1.5 rounded-full bg-white/10" />
         <span className="opacity-50">© <span className="text-yellow-500/80">ENZEE CREATIONS</span></span>
       </div>
